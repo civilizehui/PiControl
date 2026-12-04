@@ -24,7 +24,7 @@ MODEL_SIZE = 811843840
 MODEL_SHA = '0ad885ffd4bb022fc4f0d33a3308fa108ef8613159d3b3a67e23abca056b7a6c'
 MODEL_URL = ('https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/'
              '6ab461498e2023f6e3c1baea90a8f0fe38ab64d0/'+MODEL_FILE)
-PAGES = {'overview','actions','sequence','deploy','music','logs','camera','guide'}
+PAGES = {'overview','actions','sequence','deploy','music','logs','camera','guide','development'}
 
 
 def model_directory():

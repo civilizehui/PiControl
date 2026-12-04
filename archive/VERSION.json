@@ -1,24 +1,24 @@
 {
-  "version": "0.7.0",
-  "original_date": "2026-11-13",
-  "summary": "助手理解优化、独立键盘控制通道、并发和任务生命周期管理、内存引用修复。",
+  "version": "0.8.0",
+  "original_date": "2026-11-21",
+  "summary": "新增内嵌远程编辑器、终端、Git、调试、扩展和TCP端口转发。",
   "source_snapshot_available": true,
-  "tag": "v0.7.0",
+  "tag": "v0.8.0",
   "artifacts": [
     {
-      "name": "PiControl-0.7.0-Source.zip",
-      "bytes": 51990690,
-      "sha256": "7a5011dbd8906b4bc99669e946be7214842a8c5b26dab7854afe0ca92a3cee69"
+      "name": "PiControl-0.8.0-Source.zip",
+      "bytes": 52268868,
+      "sha256": "302a34be2d7ec166c5c12e701098cec433255a63f271496330e7e25be7c91ce5"
     },
     {
-      "name": "PiControl-0.7.0-Windows-x64.exe",
-      "bytes": 47577845,
-      "sha256": "de153f56c6a16afb2362ce6bb59dfe390a2b70f950b924b5363e9da49317d37b"
+      "name": "PiControl-0.8.0-Windows-x64.exe",
+      "bytes": 47338768,
+      "sha256": "75a23f6b6b394c44df2452467f304ef250ee31b92af7c072624cb45a2fc93dbc"
     },
     {
-      "name": "pi-control_0.7.0_amd64.deb",
-      "bytes": 43378652,
-      "sha256": "75dda4f377f465fec5e2942d9c353eff810d6ed63983e025f4d4a4d824b83aa7"
+      "name": "pi-control_0.8.0_amd64.deb",
+      "bytes": 43110580,
+      "sha256": "8b2fa37aed370a864abf270be269b17b88cbd0e7add329c7a39fffb22283893f"
     }
   ]
 }

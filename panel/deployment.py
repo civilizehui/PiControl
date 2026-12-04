@@ -1,5 +1,6 @@
 """Persistent deployment jobs. Remote work is detached, never replayed after failure."""
 import json
+import copy
 from pathlib import Path
 import shlex
 import threading
@@ -22,7 +23,7 @@ class Deployments:
     def snapshots(self):
         with self.lock:
             jobs=[j for j in self.jobs if j['state'] in TERMINAL][-30:]+[j for j in self.jobs if j['state'] not in TERMINAL]
-            return json.loads(json.dumps(sorted(jobs,key=lambda j:j['created'])))
+            return copy.deepcopy(sorted(jobs,key=lambda j:j['created']))
     def get(self,identifier):
         with self.lock:
             job=next((j for j in self.jobs if j['id']==identifier),None)
@@ -34,7 +35,7 @@ class Deployments:
         app=self.app
         with app.lock:
             if app.store.get_robot(robot).get('gamepad_only'):raise ValueError('该机器人保留手柄，本次不部署')
-            if app.active_tasks(robot) or robot in app.control_operations or app.keyboard_active(robot) or self.busy(robot):raise ValueError('机器人有任务、键盘或部署占用')
+            if app.active_tasks(robot) or robot in app.control_operations or app.manual_control_active(robot) or self.busy(robot):raise ValueError('机器人有任务、键盘、头部或部署占用')
             session=app.get_session(robot)
             if operation in ('prepare','apply','rollback'):
                 status=session.status()

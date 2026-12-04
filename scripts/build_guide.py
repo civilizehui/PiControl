@@ -105,6 +105,7 @@ shot(b,'music.jpg','① 先选播放目标；② 刷新或上传；③ 选中曲
 h(b,'常见情况')
 p(b,'显示没有目标：先连接机器人，再重新勾选音乐目标。某台失败：检查该机是否有同名曲目、音频功能是否启用及播放器回执。同一内容重复上传会使用一致文件名；文件名可能带内容哈希，以界面实际名称为准。')
 p(b,'播放器状态成功不等于扬声器一定有声；还需检查音量、输出设备与现场听感。音乐停止不等于机器人运动停止。')
+p(b,'面板新启动的音乐使用低缓冲播放，暂停/继续复用已有连接，并立即显示收到的播放状态。已由旧播放器启动的曲目需要重新点击播放后才采用此模式。断开机器人或退出本机服务会停止由本面板新播放器启动的音乐；仅切换页面不会停止。')
 
 b=chapter('logs','07 · 运行日志','集中查看面板连接事件与机器人反馈。日志用于定位发生了什么；任务详情提供更完整的单次动作时间线。')
 h(b,'排查一次操作失败')
@@ -112,25 +113,36 @@ steps(b,'记录出问题的机器人名称、操作和大致时间，不要立�
 shot(b,'logs.jpg','① 按机器人筛选；② 搜索关键词；③ 切换级别；④ 导出日志。没有匹配行时请检查筛选，不代表机器人没有发生错误。',[(1,22,23),(2,48,23),(3,84,23),(4,92,12)])
 h(b,'消息该如何理解')
 p(b,'“SSH已连接，正在读取实时状态”只表示登录成功。“数据过期”说明不能继续把旧反馈当成实时反馈。“原厂运控输出不可读”需结合实时关节输出和故障记录检查，不能仅由缺少预加载记录推断。键盘事件统一显示“键盘输入已启用”和“键盘输入已停止”；输入中断后需重新启用。')
-p(b,'页面最多保留最近1200条事件用于浏览；本机data/events.jsonl保存追加日志。导出不是机器人全盘日志备份。日志内可能包含局域网地址、任务编号和文件路径，分享前按实际需要检查。')
+p(b,'页面最多保留最近1200条事件用于浏览；本机data/events.jsonl按8MiB轮转，保留当前段与3段历史；超长单条文本会标记截断。导出不是机器人全盘日志备份。日志内可能包含局域网地址、任务编号和文件路径，分享前按实际需要检查。')
 
 b=chapter('camera','08 · 机器人视野','按需打开机器人上的USB摄像头，在面板内显示图像。ZED-M摄像头的/dev/video0提供双目图像，/dev/video1为元数据节点，不列为可预览图像设备。')
 h(b,'开启、切换、关闭画面')
 steps(b,'先在总览连接机器人，进入“机器人视野”，选择要查看的机器人；下拉框仅显示SSH已连接且状态在线的机器人。没有连接时显示提示并禁用读取/预览。','点击“读取摄像头”，等待枚举完成。如果没有设备，检查USB连接、权限与其他相机程序占用。','在设备列表选择摄像头。ZED-M会显示设备名称和/dev/video0路径。','选择“左眼/单目”“右眼”或“双目并排”。普通单目相机只显示自身画面，不会获得额外右眼图像。','分别选择清晰度720p或480p、帧率30或15 FPS，默认720p与30 FPS。两项可独立组合；预览期间需先关闭预览再调整。','点击“开启预览”，等待首帧，核对画面左上角的实时标记、实际画面尺寸和下方实际接收帧率。帧率按最近约2秒收到的不同画面统计，刚开始时需等待采样。请以真实画面确认相机朝向。','切换设备或视角前先点“关闭预览”，修改选项后再次开启。离开此面板或页面转入后台会自动关闭。','测试结束点击“关闭预览”。断网或浏览器停止请求后，机器人端会在短时租约到期后退出采集并释放设备。')
 shot(b,'camera-settings.png','① 选择机器人并读取摄像头；② 设备；③ 左/右/双目模式；④ 清晰度；⑤ 帧率；⑥ 开启或关闭预览；⑦ 实际尺寸与接收帧率显示位置。清晰度与帧率可独立选择，关闭预览后修改。截图为未开启状态。',[(1,26,25),(2,52,25),(3,66,25),(4,76,25),(5,87,25),(6,26,31),(7,59,88)])
 p(b,'当前机器人断线或状态过期后，预览自动停止并从选项移除，设备列表清空；过期请求不会把旧设备结果写回。重新连接后可再次选择。')
+h(b,'调整头部视角')
+steps(b,'先确认目标机器人站稳并使用程序输入，停用键盘和其他动作，保持头部周围无遮挡。','在画面下方勾选现场条件，点击“启用头部控制”；左右转头与上下俯仰横向排列，滑杆从实际角度开始，不会自动回中。','拖动左右或俯仰滑杆设置目标，细线标记跟随鼠标；实心圆点和实际角度随机器人实测反馈更新，逐步靠近目标。左右各80°，抬头/低头各45°；速度最高8°/秒并缓起缓停。电机实际位置可能与目标存在偏差，圆点不会提前跳到目标。','需要回正时点击“缓慢回中”；结束点击“停止头部控制”。离开视野页面、窗口失焦、页面隐藏、反馈异常或连接中断时停止续发，不自动回中。')
+shot(b,'head-controls.jpg','画面保持完整宽度，头部控制区位于下方：左边左右转头，右边上下俯仰。实心圆点表示实测位置，细线表示目标；底部可启用、缓慢回中和停止。',[])
+p(b,'这台机器人模型的左右关节限位约为±81.9°，面板保留余量使用±80°，不开放左右90°。最高8°/秒是发送目标的速度上限，实际电机速度以反馈为准。相机预览本身不转动头部，只有明确启用并拖动滑杆才发出头部位置控制。')
 h(b,'画面规格与边界')
 p(b,'默认请求720p、30 FPS。ZED-M以2560×720双目图像采集，单眼1280×720；480p档在采集后按比例缩小，保持画面比例，不裁切。普通单目相机请求1280×720或640×480。驱动可能采用较低规格，以预览下方实际尺寸为准。实际接收帧率受设备、编码和网络影响，可能低于所选目标；重复帧不重复计数。只做2D预览，不提供深度测量、目标识别或自主导航。')
 p(b,'相机通过已有SSH会话传输到本机127.0.0.1服务，不在机器人新增对外视频端口，不自动录像、不修改ROS控制话题、不改变运动模式。停止预览会清除页面中的最后一帧；中断时显示错误，避免把旧画面继续标为实时。')
 p(b,'图像可能有网络延迟或丢帧，不能替代现场看护。若“打开失败/被占用”，先正常关闭占用相机的软件再重试；面板不会强制结束其他程序。')
 
+b=chapter('development','09 · 远程开发','在控制面板内部通过独立SSH会话编辑远程项目，使用终端、Git、补全、扩展与调试。')
+h(b,'连接与首次安装')
+steps(b,'在总览添加设备档案，再进入远程开发；不需要先连接机器人监控。','选择目标设备，填写远端已有项目目录和SSH密码或本机私钥路径。首次使用勾选安装开发环境，并与设备管理员核对主机指纹。','code-server安装到远端当前用户目录，首次下载约254MiB，建议预留2GB以上空间。支持Linux x86_64或ARM64及Python3.8+；还需满足code-server的系统库要求。','工作区打开后按需信任自己的项目，使用文件、终端、Git和运行调试面板。语言补全与调试需要相应兼容扩展及远端工具链。')
+h(b,'端口、退出与兼容性')
+p(b,'SSH端口转发最多8项，将远端127.0.0.1的TCP服务映射到本机127.0.0.1随机端口。切换面板页面保留编辑器；停止开发或关闭本机服务会结束该环境中的终端与任务，请先保存文件。所有面板页面关闭30分钟后自动释放。SSH中断后远端最长45秒开始清理。')
+p(b,'编辑器采用code-server和Open VSX扩展库，并非微软Remote-SSH的完全兼容替代品。微软专有扩展、部分浏览器快捷键与桌面集成、SSH Config/ProxyJump不保证支持。终端命令以SSH用户权限执行，面板不会代替用户执行开发命令或机器人动作。')
+
 out=ROOT/'web/guide';out.mkdir(exist_ok=True)
 annotations_path=out/'images/annotations.json'
 annotations=json.loads(annotations_path.read_text()) if annotations_path.exists() else {}
 pin_css=[]
-html_parts=[];md=['# Pi Control 操作教程','', '更新日期：2026-11-12。截图来自本地面板；状态数字仅为拍摄时示例。','']
+html_parts=[];md=['# Pi Control 操作教程','', '更新日期：2026-11-21。截图来自本地面板；状态数字仅为拍摄时示例。','']
 for section in sections:
-    content=[f'<section data-guide-section="{section["key"]}" id="{section["key"]}">', '<div class="guide-version">PI CONTROL / 操作手册 / 2026.11.12</div>', f'<h2>{escape(section["title"])}</h2>',f'<p class="guide-note">{escape(section["intro"])}</p>']
+    content=[f'<section data-guide-section="{section["key"]}" id="{section["key"]}">', '<div class="guide-version">PI CONTROL / 操作手册 / 2026.11.21</div>', f'<h2>{escape(section["title"])}</h2>',f'<p class="guide-note">{escape(section["intro"])}</p>']
     md += ['## '+section['title'],'',section['intro'],'']
     for kind,value in section['blocks']:
         if kind=='heading':content.append('<h3>'+escape(value)+'</h3>');md += ['### '+value,'']
@@ -150,7 +162,7 @@ body='\n'.join(html_parts)
 (out/'content.html').write_text(body)
 (out/'annotations.css').write_text('\n'.join(pin_css))
 (out/'manual.md').write_text('\n'.join(md))
-(out/'manual.html').write_text('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pi Control · 完整操作教程</title><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="guide.css"><link rel="stylesheet" href="annotations.css"></head><body><main class="manual-shell"><header><h1>Pi Control 操作教程</h1><p>2026-11-12 · 工作空间完整操作手册</p><p>'+ ' · '.join(f'<a href="#{s["key"]}">{s["title"]}</a>' for s in sections)+'</p></header><article class="guide-content">'+body.replace('src="/guide/images/','src="images/')+'</article></main></body></html>')
+(out/'manual.html').write_text('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pi Control · 完整操作教程</title><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="guide.css"><link rel="stylesheet" href="annotations.css"></head><body><main class="manual-shell"><header><h1>Pi Control 操作教程</h1><p>2026-11-21 · 工作空间完整操作手册</p><p>'+ ' · '.join(f'<a href="#{s["key"]}">{s["title"]}</a>' for s in sections)+'</p></header><article class="guide-content">'+body.replace('src="/guide/images/','src="images/')+'</article></main></body></html>')
 print('Built',len(sections),'chapters')
 
 import zipfile

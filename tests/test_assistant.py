@@ -24,7 +24,7 @@ class KnowledgeTests(unittest.TestCase):
     def test_procedures_are_retrievable(self):
         for question, topic in [('怎么释放动作的按键','actions'), ('只降低清晰度不改帧率','camera'),
                                 ('键盘控制切换页面','keyboard'), ('软件字号怎么改','overview'),
-                                ('How do I change camera FPS?','camera')]:
+                                ('How do I change camera FPS?','camera'), ('远程开发工作区首次安装','development')]:
             with self.subTest(question=question):
                 entries = self.knowledge.search(question, 'en' if question.startswith('How') else 'zh')
                 self.assertIn(topic, [e['topic'] for e in entries])
@@ -52,7 +52,7 @@ class KnowledgeTests(unittest.TestCase):
 
     def test_sources_only_use_known_pages_and_local_images(self):
         for entry in self.knowledge.entries:
-            self.assertIn(entry['topic'], {'overview','actions','keyboard','sequence','deploy','music','logs','camera'})
+            self.assertIn(entry['topic'], {'overview','actions','keyboard','sequence','deploy','music','logs','camera','development'})
             for image in entry['images']:
                 self.assertTrue(image['src'].startswith('/guide/images/'))
                 self.assertTrue((ROOT/'web'/image['src'].lstrip('/')).is_file())

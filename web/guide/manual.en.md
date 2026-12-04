@@ -1,6 +1,6 @@
 # Pi Control User Guide
 
-Updated 2026-11-12. Screenshots are illustrative; robot telemetry shown in them is historical.
+Updated 2026-11-21. Screenshots are illustrative; robot telemetry shown in them is historical.
 
 ## 01 · Robot overview
 
@@ -93,7 +93,7 @@ Music target selection is independent of motion target selection.
 2. Upload WAV, FLAC, OGG, MP3 or M4A files up to 50 MB each. MP3/M4A is converted if required by the installed player. Uploading does not start playback.
 3. Select the track, set volume and choose Play. Volume is sent with the audio command; moving the slider alone does not guarantee the robot volume has changed.
 4. Use Pause, Resume or Stop music and read each robot’s result. Music controls work in gamepad mode as well.
-5. Confirm audible output at the robot. A successful player response does not prove the speaker is audible. Stopping music does not stop robot motion.
+5. Confirm audible output at the robot. A successful player response does not prove the speaker is audible. Stopping music does not stop robot motion. New playback uses a low buffer and persistent audio connection. Restart a legacy track with Play to use low-latency pause. Disconnecting the robot or exiting the local service stops this managed player; changing pages does not.
 
 ![06 · Music](images/music.jpg)
 
@@ -120,6 +120,17 @@ On-demand 2D USB camera preview over the existing SSH connection.
 4. Stop preview before changing device or view, then start again. Leaving the page or hiding it automatically stops preview and releases the camera.
 5. After a network interruption or loss of browser requests, a short robot-side lease ends capture. Stale frames are cleared instead of being displayed as live.
 6. For ZED-M, 720p requests 2560×720 stereo capture, with 1280×720 per eye. The 480p option downsamples proportionally without cropping. Mono cameras request 1280×720 or 640×480. The driver may select a lower resolution; read actual dimensions below the image. Received frame rate depends on capture, encoding and network conditions and may be lower than the target.
-7. Preview does not provide depth, recognition or autonomous navigation. It adds no public video port, records no video automatically and changes no ROS motion control topics. Camera latency cannot replace an on-site operator.
+7. Preview does not provide depth, recognition or autonomous navigation. Preview alone does not send motion commands. Camera latency cannot replace an on-site operator.
+8. Head control: stand the robot steadily in Program mode, stop keyboard and other actions, and clear the head area. Check the site condition and choose Enable head control. Drag yaw or pitch; yaw is limited to ±80°, pitch to ±45°, and target slew to 8°/s with acceleration limiting. The full-width preview is preserved; yaw and pitch controls sit side by side below it. The thin marker follows the selected target, while the solid thumb and measured angle follow joint feedback, without jumping ahead to the target. Centre slowly sets a zero target while the thumb continues following the measured position. Stop, leaving this page, losing window focus or telemetry loss ends control without automatically centring. The local model limits yaw to about ±81.9°, so 90° is not enabled.
 
 ![08 · Robot camera](images/camera-settings.png)
+
+## 09 · Remote development
+
+Use an embedded remote IDE over an independent SSH connection.
+
+1. Add a device profile in Overview, then choose Remote development. A robot monitoring connection is not required. Choose an existing remote folder and authenticate with a password, local private key or SSH Agent. Verify the host fingerprint.
+2. On first use, explicitly select installation. The pinned code-server archive is downloaded and SHA256 checked in the remote user directory, without sudo. Download is approximately 254 MiB; reserve at least 2 GB plus your projects. Remote Linux x86_64 / ARM64 and Python 3.8+ are supported, subject to code-server system-library requirements.
+3. Edit files, search, use multiple terminals, Git, tasks, extensions and debugging inside the panel. Language support requires compatible extensions and the corresponding remote toolchain. Trust only projects you recognize.
+4. SSH port forwarding supports up to eight remote loopback TCP ports and binds local random ports on 127.0.0.1. Switching panel pages preserves the workspace. Stopping development or the local service ends its terminals and tasks: save first. Closing all panel pages releases the environment after 30 minutes; an SSH heartbeat loss starts remote cleanup within 45 seconds.
+5. This uses code-server and Open VSX, not a fully compatible Microsoft Remote-SSH implementation. Proprietary extensions, some browser shortcuts, desktop integrations and SSH Config/ProxyJump differ. Commands run with your SSH user permissions; the panel does not automatically issue robot commands.

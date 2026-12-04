@@ -32,13 +32,16 @@ try:
  boot=get('/api/bootstrap');token=boot['csrf'];assert boot['app']=='pi-control' and boot['version']==args.version
  state=get('/api/state');assert not state['robots'] and not state['tasks'];first=state['boot_id'];results.append('Fresh install: no robot connections/tasks, UTF-8 data path')
  launch();assert get('/api/state')['boot_id']==first;results.append('Repeated launch reuses the same server')
- for asset in ['/','/app.js','/library.js','/bindings.js','/keyboard.js','/camera.js','/assistant.js','/assistant.css','/guide/knowledge.json','/guide/robot-basics.html','/guide/robot-basics.en.html','/preferences.js','/deployments.js','/discovery.js','/style.css','/translations.json','/guide/manual.html','/guide/manual.en.html','/guide/operation-guide.zip','/guide/images/camera-settings.png','/guide/images/overview.jpg','/guide/images/bindings.jpg','/guide/images/bindings-batch.jpg','/guide/images/bindings-review.jpg']:
+ for asset in ['/','/app.js','/library.js','/bindings.js','/keyboard.js','/camera.js','/assistant.js','/assistant.css','/development.js','/development.css','/guide/knowledge.json','/guide/robot-basics.html','/guide/robot-basics.en.html','/preferences.js','/deployments.js','/discovery.js','/style.css','/translations.json','/guide/manual.html','/guide/manual.en.html','/guide/operation-guide.zip','/guide/images/camera-settings.png','/guide/images/overview.jpg','/guide/images/bindings.jpg','/guide/images/bindings-batch.jpg','/guide/images/bindings-review.jpg']:
   code,headers,body=request(asset);assert code==200 and body,asset
   assert request(asset,headers={'If-None-Match':headers['ETag']})[0]==304
  results.append('All entry assets and offline documentation available; conditional requests return 304')
  assert request('/api/state',headers={'Origin':'https://example.com'})[0]==403
  assert request('/api/robots',b'{}')[0]==403
  results.append('Foreign origin and missing CSRF token rejected')
+ assert post('/api/development/status',{},token)[0]==200
+ assert request('/api/development/status',b'{}')[0]==403
+ results.append('Development API loads lazily and requires the page token')
  networks=get('/api/discovery/networks');assert isinstance(networks['networks'],list);results.append('Platform network-interface API loads')
  code,_,_=post('/api/robots',{'id':'smoke-only','host':'192.168.254.254'},token);assert code==200
  assert post('/api/tasks/run',{'targets':['smoke-only'],'steps':[{'kind':'stand'}],'site_ready':True},token)[0]==400

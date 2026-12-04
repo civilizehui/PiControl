@@ -38,7 +38,7 @@ if windows:
     version_file.parent.mkdir(parents=True,exist_ok=True)
     numbers=tuple(map(int,VERSION.split('.')))+(0,)
     strings={'FileDescription':'Pi Control','FileVersion':VERSION,'ProductName':'Pi Control',
-             'ProductVersion':VERSION,'OriginalFilename':'PiControl.exe','Comments':'Stable release'}
+             'ProductVersion':VERSION,'OriginalFilename':'PiControl.exe','Comments':'Remote development preview'}
     entries=','.join('StringStruct(%r,%r)' % pair for pair in strings.items())
     version_file.write_text("VSVersionInfo(ffi=FixedFileInfo(filevers=%r,prodvers=%r,mask=0x3f,flags=0,OS=0x40004,fileType=1,subtype=0,date=(0,0)),kids=[StringFileInfo([StringTable('040904B0',[%s])]),VarFileInfo([VarStruct('Translation',[1033,1200])])])" % (numbers,numbers,entries),encoding='utf-8')
     command+=['--windowed','--version-file',str(version_file)]

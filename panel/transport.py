@@ -14,6 +14,8 @@ import wave
 import paramiko
 from .model import DATA, ROOT, music_filename
 from .camera import Camera
+from .head import HeadSession
+from .audio import AudioSession
 
 
 def fingerprint(key):
@@ -57,6 +59,8 @@ class Session:
         self.verified_control = None
         self.maintenance = False
         self.camera = Camera(self)
+        self.head = HeadSession(self)
+        self.audio = AudioSession(self)
 
     def connect(self, password="", key_path="", trusted=None):
         client = paramiko.SSHClient()
@@ -167,6 +171,9 @@ class Session:
             fresh = age is not None and age < 4 and connected
             result = {"ssh": connected, "fresh": fresh, "age": age, "error": self.error,
                       "status": self.snapshot, "metadata_revision": self.metadata_revision}
+            audio = self.audio.status()
+            if audio is not None and result['status'] is not None:
+                result['status'] = dict(result['status'], audio=audio)
             if include_metadata:
                 result["metadata"] = self.metadata
             return result
@@ -281,6 +288,8 @@ class Session:
         return {"name": Path(target).name, "music": self.rpc("music-list")}
 
     def close(self):
+        self.audio.close()
+        self.head.stop()
         self.camera.stop()
         self.closed.set()
         if self.mon_channel:

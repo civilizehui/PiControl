@@ -78,6 +78,27 @@ class ControlChannelTests(unittest.TestCase):
         self.assertEqual(self.request('/api/bootstrap', method='GET', main=True)[0], 503)
         self.assertEqual(self.request()[0], 200)
 
+    def test_head_input_and_stop_survive_main_lane_overload(self):
+        from panel.head import HeadSession
+        from test_panel import ready_status
+        self.session.status.return_value = ready_status()
+        self.session.head = HeadSession(self.session)
+        self.session.head.id = 'head-test'
+        self.session.head.active = True
+        self.session.head.stdin = Mock()
+        self.session.head.channel = Mock()
+        self.app.sessions['test'] = self.session
+        self.saturate()
+        body = dict(id='head-test', seq=1, angles=[5,-5], sent_at=time.time())
+        self.assertEqual(self.request('/api/robots/test/head/input',body)[0],200)
+        body['seq'] = 2;body['angles'] = [90,0]
+        self.assertEqual(self.request('/api/robots/test/head/input',body)[0],400)
+        self.assertEqual(self.request('/api/robots/test/head/start',{})[0],404)
+        self.assertEqual(self.request('/api/robots/test/head/stop',{'id':'old'})[0],400)
+        self.assertTrue(self.session.head.active)
+        self.assertEqual(self.request('/api/robots/test/head/stop',{'id':'head-test'})[0],200)
+        self.assertFalse(self.session.head.active)
+
     def test_cors_token_and_allowlist(self):
         for route in ['/api/bootstrap', '/api/assistant/ask', '/api/sequences/save', '/api/robots/test/keyboard/start']:
             self.assertEqual(self.request(route)[0], 404)

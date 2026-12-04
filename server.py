@@ -170,7 +170,7 @@ class Handler(BaseHTTPRequestHandler):
         mime = {'.js':'text/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml'}.get(file.suffix) or mimetypes.guess_type(str(file))[0] or 'application/octet-stream'
         self.send_header("Content-Type", mime+("; charset=utf-8" if file.suffix in (".html", ".js", ".css") else ""))
         control_origin = getattr(self.server, 'control_origin', '')
-        self.send_header("Content-Security-Policy", f"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' {control_origin}; frame-ancestors 'none'; base-uri 'none'")
+        self.send_header("Content-Security-Policy", f"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' {control_origin}; frame-src 'self' http://127.0.0.1:* http://localhost:*; form-action 'self' http://127.0.0.1:* http://localhost:*; frame-ancestors 'none'; base-uri 'none'")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Cache-Control", "no-cache")
         self.send_header("ETag", etag)
@@ -224,7 +224,15 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(raw or b"{}")
             if not isinstance(body, dict):
                 raise ValueError("请求内容必须是JSON对象")
-            if path == ['api','assistant','prepare']:
+            if path == ['api', 'development', 'start']:
+                result = app.development.start(body)
+            elif path == ['api', 'development', 'status']:
+                result = app.development.status()
+            elif path == ['api', 'development', 'stop']:
+                result = app.development.stop(body.get('id'))
+            elif path == ['api', 'development', 'forward']:
+                result = app.development.forward(body)
+            elif path == ['api','assistant','prepare']:
                 result=app.assistant.prepare()
             elif path == ['api','assistant','ask']:
                 if not isinstance(body,dict):
@@ -253,6 +261,12 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply({"stopping": True})
                 threading.Thread(target=self.server.shutdown, daemon=True).start()
                 return
+            elif len(path) == 5 and path[:2] == ['api','robots'] and path[3] == 'head':
+                operation = path[4]
+                if operation == 'start': result = app.start_head(path[2], body)
+                elif operation == 'input': result = app.head_input(path[2], body)
+                elif operation == 'stop': result = app.stop_head(path[2], body)
+                else: raise ValueError('未知头部操作')
             elif len(path) == 5 and path[:2] == ['api','robots'] and path[3] == 'camera':
                 camera = app.get_session(path[2]).camera
                 if path[4] == 'list':
@@ -372,7 +386,7 @@ class ControlHandler(Handler):
 
     def control_route(self):
         path = urlparse(self.path).path.strip('/').split('/')
-        return len(path) == 5 and path[:2] == ['api', 'robots'] and path[3] == 'keyboard' and path[4] in ('input', 'stop')
+        return len(path) == 5 and path[:2] == ['api', 'robots'] and path[3] in ('keyboard', 'head') and path[4] in ('input', 'stop')
 
     def do_OPTIONS(self):
         requested = {s.strip().lower() for s in self.headers.get('Access-Control-Request-Headers', '').split(',') if s.strip()}
