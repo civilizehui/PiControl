@@ -8,8 +8,8 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNTIME_DIRS = ('panel', 'remote', 'web', 'resources', 'assistant_runtime', 'editor_runtime', 'third_party')
-SOURCE_DIRS = RUNTIME_DIRS + ('tests', 'scripts', 'packaging')
-ROOT_FILES = ('README.md', 'server.py', 'launcher.py', 'requirements.txt', 'requirements-dev.txt',
+SOURCE_DIRS = RUNTIME_DIRS + ('tests', 'scripts', 'packaging', 'docs', 'history')
+ROOT_FILES = ('README.md', 'CHANGELOG.md', 'server.py', 'launcher.py', 'requirements.txt', 'requirements-dev.txt',
               'launch.sh', 'install.sh', 'Pi Control.desktop', '.gitignore')
 FORBIDDEN = {'.build', '.git', '.venv', '__pycache__', 'data', 'models', 'target', '.pytest_cache'}
 
