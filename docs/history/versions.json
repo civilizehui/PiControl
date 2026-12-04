@@ -1,0 +1,339 @@
+{
+  "imported_on": "2026-12-04",
+  "numbered_versions": 18,
+  "source_snapshots": 10,
+  "versions": [
+    {
+      "version": "0.1",
+      "original_date": "2026-10",
+      "summary": "第一版机器人连接、状态监控、动作编排、音乐和日志面板。",
+      "source_snapshot_available": true,
+      "tag": "v0.1",
+      "artifacts": [
+        {
+          "name": "Pi_Control_v0.1_source.zip",
+          "bytes": 246475,
+          "sha256": "5916d5c474ef1259414021260e29c916b39b49e60744944c0f7454aecbeaf07b"
+        }
+      ]
+    },
+    {
+      "version": "0.2",
+      "original_date": "2026-10-21",
+      "summary": "完善保留手柄输入、动作依赖及任务时间线，补充站蹲和音乐控制验证。",
+      "source_snapshot_available": true,
+      "tag": "v0.2",
+      "artifacts": [
+        {
+          "name": "Pi_Control_v0.2_source.zip",
+          "bytes": 478054,
+          "sha256": "4ebc2de6df22cb48c90aa3edb09e0271d769b2b8ffc7bbeab040e2d4c1160535"
+        }
+      ]
+    },
+    {
+      "version": "0.3",
+      "original_date": "2026-10-22",
+      "summary": "系统模式切换、定时招手、多机动作与音乐、MP3/M4A转码。",
+      "source_snapshot_available": true,
+      "tag": "v0.3",
+      "artifacts": [
+        {
+          "name": "Pi_Control_v0.3_source.zip",
+          "bytes": 1082561,
+          "sha256": "e4bbad7c88acb623409afe95c00b32742ecc4d7fee930afd6375bf3760489d48"
+        }
+      ]
+    },
+    {
+      "version": "0.4",
+      "original_date": "2026-10-23",
+      "summary": "调整电量门槛、界面、动作库、键盘入口和逐机任务显示。",
+      "source_snapshot_available": true,
+      "tag": "v0.4",
+      "artifacts": [
+        {
+          "name": "Pi_Control_v0.4_source.zip",
+          "bytes": 1371897,
+          "sha256": "047c41a36232225522bc9ede18af829cf4d425f984c6d2da5bb4d9d55c43f63d"
+        }
+      ]
+    },
+    {
+      "version": "0.5",
+      "original_date": "2026-10-23",
+      "summary": "动作包导入、TensorRT构建、键位分配、部署、备份、回退和重新加载。",
+      "source_snapshot_available": true,
+      "tag": "v0.5",
+      "artifacts": [
+        {
+          "name": "Pi_Control_v0.5_source.zip",
+          "bytes": 1783364,
+          "sha256": "e125a52f9c649ab12c33560fe50dbb9b9c89d99e179bd06012e4b918d391e45a"
+        }
+      ]
+    },
+    {
+      "version": "0.5.1",
+      "original_date": "2026-10-23",
+      "summary": "增加部署使用文档、动作预加载状态和故障锁定，调整键盘方向输入。",
+      "source_snapshot_available": true,
+      "tag": "v0.5.1",
+      "artifacts": [
+        {
+          "name": "Pi_Control_v0.5.1_source.zip",
+          "bytes": 2295986,
+          "sha256": "183ff198cff12aa85c8dd780640479d245280add7067a533ac172dd35513e3dc"
+        }
+      ]
+    },
+    {
+      "version": "0.6.0",
+      "original_date": "2026-11-12",
+      "summary": "架构和性能整理，增加Windows x64与Ubuntu 24.04 amd64发行包。",
+      "source_snapshot_available": false,
+      "tag": "v0.6.0",
+      "artifacts": [
+        {
+          "name": "PiControl-0.6.0-Windows-x64.exe",
+          "bytes": 15377917,
+          "sha256": "3f154cdd97c99078c39f89f75fca3bf89e15d841a35bc1a59ae78072f3217713"
+        },
+        {
+          "name": "pi-control_0.6.0_amd64.deb",
+          "bytes": 19444872,
+          "sha256": "16b04f2eee1b4c2cb140597af571047a1f47eab7855a3d2bcdc09a58d8408a99"
+        }
+      ]
+    },
+    {
+      "version": "0.6.1",
+      "original_date": "2026-11-12",
+      "summary": "动作键位分配、修改与释放；在线设备筛选、速度档位命名和字号调整。",
+      "source_snapshot_available": false,
+      "tag": "v0.6.1",
+      "artifacts": [
+        {
+          "name": "PiControl-0.6.1-Windows-x64.exe",
+          "bytes": 15531692,
+          "sha256": "b8b4d669770c9459d7dd286b1b9674a07a315994055104eb0a9b94f8cb9a03e8"
+        },
+        {
+          "name": "pi-control_0.6.1_amd64.deb",
+          "bytes": 19550646,
+          "sha256": "e0fe76290f20af23e8c294bc44a1d6bd2285465888d62a0492700a46e05b0be9"
+        }
+      ]
+    },
+    {
+      "version": "0.6.2",
+      "original_date": "2026-11-12",
+      "summary": "动作收藏与最近使用、批量改键、交换、清空和撤销；手柄示意图与字号调整。",
+      "source_snapshot_available": false,
+      "tag": "v0.6.2",
+      "artifacts": [
+        {
+          "name": "PiControl-0.6.2-Windows-x64.exe",
+          "bytes": 16069865,
+          "sha256": "1edea7e59a2b53264d44b2b4841ac4a9d2bc62d1ab7545c6145f4216a31eb42b"
+        },
+        {
+          "name": "pi-control_0.6.2_amd64.deb",
+          "bytes": 20072418,
+          "sha256": "02fd33b9fe85345394108ad8cf5d110a656d7d1702994bdc625e09a7d88d0d4f"
+        }
+      ]
+    },
+    {
+      "version": "0.6.3",
+      "original_date": "2026-11-12",
+      "summary": "字体在0.6.2基础上缩小5%，清理操作教程中的迁移和开发过程说明。",
+      "source_snapshot_available": false,
+      "tag": "v0.6.3",
+      "artifacts": [
+        {
+          "name": "PiControl-0.6.3-Windows-x64.exe",
+          "bytes": 16064707,
+          "sha256": "a2635303ee185959015928a19d6b08f14e9a81d269f619e2cc861748666f78ce"
+        },
+        {
+          "name": "pi-control_0.6.3_amd64.deb",
+          "bytes": 20068968,
+          "sha256": "a847711196f992217e2dae0171b134499bf14c93677d7e75b3d7218b67108c92"
+        }
+      ]
+    },
+    {
+      "version": "0.6.4",
+      "original_date": "2026-11-12",
+      "summary": "相机分辨率/帧率独立选择、实际帧率显示，增加键盘启用状态提示。",
+      "source_snapshot_available": false,
+      "tag": "v0.6.4",
+      "artifacts": [
+        {
+          "name": "PiControl-0.6.4-Windows-x64.exe",
+          "bytes": 16179172,
+          "sha256": "24dfc80e355b094a49313dd634dd4ea9a88f65a53c2fb21efc62b62a0d2efb55"
+        },
+        {
+          "name": "pi-control_0.6.4_amd64.deb",
+          "bytes": 20174536,
+          "sha256": "9363e31fcc65bc066d638a31b8b1e0e1a5d5e055800c315b9f9c63c9b70df568"
+        }
+      ]
+    },
+    {
+      "version": "0.6.5",
+      "original_date": "2026-11-12",
+      "summary": "修复相机采集帧率，跨页面保留键盘会话，改进短暂策略错误恢复判断。",
+      "source_snapshot_available": false,
+      "tag": "v0.6.5",
+      "artifacts": [
+        {
+          "name": "PiControl-0.6.5-Windows-x64.exe",
+          "bytes": 16183622,
+          "sha256": "d5374be1395004874f0b220ef10754c95e08fab11227345317b912fc1cb516dc"
+        },
+        {
+          "name": "pi-control_0.6.5_amd64.deb",
+          "bytes": 20176314,
+          "sha256": "5ea806e1c31f2d4049ed5b9847804009dbd812c7ce2140f03472668794106563"
+        }
+      ]
+    },
+    {
+      "version": "0.6.6",
+      "original_date": "2026-11-12",
+      "summary": "新增Qwen3.5-0.8B本地离线操作助手，中英文问答与图文来源。",
+      "source_snapshot_available": false,
+      "tag": "v0.6.6",
+      "artifacts": [
+        {
+          "name": "PiControl-0.6.6-Windows-x64.exe",
+          "bytes": 47209784,
+          "sha256": "1e7268449405630831c9df7c81795902257ee0a6028d689a4c21564e6abe0ea8"
+        },
+        {
+          "name": "pi-control_0.6.6_amd64.deb",
+          "bytes": 42864904,
+          "sha256": "2edad28c2620dfdc7cf50e13d64b3e0b3744ae729da1a776e3827e28252030b0"
+        }
+      ]
+    },
+    {
+      "version": "0.6.7",
+      "original_date": "2026-11-12",
+      "summary": "扩充机器人基础知识，改进检索、追问、主题切换和含糊问题处理。",
+      "source_snapshot_available": false,
+      "tag": "v0.6.7",
+      "artifacts": [
+        {
+          "name": "PiControl-0.6.7-Windows-x64.exe",
+          "bytes": 47104616,
+          "sha256": "21fce18bf3157e3948ad23e5dc7c1eb2cc3b3ec78512daa56d5a29fde7a624a1"
+        },
+        {
+          "name": "pi-control_0.6.7_amd64.deb",
+          "bytes": 42799064,
+          "sha256": "0a479b6c8b44eb68270181b25a603b4a3f0437d4dc20357953ed95c5dfae6c60"
+        }
+      ]
+    },
+    {
+      "version": "0.7.0",
+      "original_date": "2026-11-13",
+      "summary": "助手理解优化、独立键盘控制通道、并发和任务生命周期管理、内存引用修复。",
+      "source_snapshot_available": true,
+      "tag": "v0.7.0",
+      "artifacts": [
+        {
+          "name": "PiControl-0.7.0-Source.zip",
+          "bytes": 51990690,
+          "sha256": "7a5011dbd8906b4bc99669e946be7214842a8c5b26dab7854afe0ca92a3cee69"
+        },
+        {
+          "name": "PiControl-0.7.0-Windows-x64.exe",
+          "bytes": 47577845,
+          "sha256": "de153f56c6a16afb2362ce6bb59dfe390a2b70f950b924b5363e9da49317d37b"
+        },
+        {
+          "name": "pi-control_0.7.0_amd64.deb",
+          "bytes": 43378652,
+          "sha256": "75dda4f377f465fec5e2942d9c353eff810d6ed63983e025f4d4a4d824b83aa7"
+        }
+      ]
+    },
+    {
+      "version": "0.8.0",
+      "original_date": "2026-11-21",
+      "summary": "新增内嵌远程编辑器、终端、Git、调试、扩展和TCP端口转发。",
+      "source_snapshot_available": true,
+      "tag": "v0.8.0",
+      "artifacts": [
+        {
+          "name": "PiControl-0.8.0-Source.zip",
+          "bytes": 52268868,
+          "sha256": "302a34be2d7ec166c5c12e701098cec433255a63f271496330e7e25be7c91ce5"
+        },
+        {
+          "name": "PiControl-0.8.0-Windows-x64.exe",
+          "bytes": 47338768,
+          "sha256": "75a23f6b6b394c44df2452467f304ef250ee31b92af7c072624cb45a2fc93dbc"
+        },
+        {
+          "name": "pi-control_0.8.0_amd64.deb",
+          "bytes": 43110580,
+          "sha256": "8b2fa37aed370a864abf270be269b17b88cbd0e7add329c7a39fffb22283893f"
+        }
+      ]
+    },
+    {
+      "version": "0.8.1",
+      "original_date": "2026-11-21",
+      "summary": "优化相机二进制传输、分块上传、日志写入、动作包处理和部署历史分页。",
+      "source_snapshot_available": true,
+      "tag": "v0.8.1",
+      "artifacts": [
+        {
+          "name": "PiControl-0.8.1-Source.zip",
+          "bytes": 52640725,
+          "sha256": "23be3111e6d60725c130f605e5e656a515c81fa8126b124f7edfd25ad2e7cc31"
+        },
+        {
+          "name": "PiControl-0.8.1-Windows-x64.exe",
+          "bytes": 47347103,
+          "sha256": "de7981e758b5d08115a3081e1bb86b4fdbcdb39b25c8c86e5059c714294abf41"
+        },
+        {
+          "name": "pi-control_0.8.1_amd64.deb",
+          "bytes": 43140596,
+          "sha256": "744a8c02ae02aa58ebe643fa2fed3415064137cf4db1a0e808f1f0503a60388a"
+        }
+      ]
+    },
+    {
+      "version": "0.8.2",
+      "original_date": "2026-11-21",
+      "summary": "清理无关开发说明、补齐第三方许可证及库源码；编辑器改为SSH上传内置包，移除受限预装组件。",
+      "source_snapshot_available": true,
+      "tag": "v0.8.2",
+      "artifacts": [
+        {
+          "name": "PiControl-0.8.2-Source.zip",
+          "bytes": 357943232,
+          "sha256": "c9af879de914a5a185158c37199b863b17a0621b162e560bdda138e66211e57f"
+        },
+        {
+          "name": "PiControl-0.8.2-Windows-x64.exe",
+          "bytes": 307997393,
+          "sha256": "c8b2af8c803d30714a7e9ecb242f223e419dbe2ad44931c3fabf9df6563f63c3"
+        },
+        {
+          "name": "pi-control_0.8.2_amd64.deb",
+          "bytes": 299662024,
+          "sha256": "aebc3da34b6fa64a131b0f1cf1b689efbc85234c55a712c3b2adcea7d93e95cd"
+        }
+      ]
+    }
+  ]
+}

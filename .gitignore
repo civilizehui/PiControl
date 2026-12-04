@@ -1,5 +1,27 @@
+# Local environments and user data
 .venv/
+venv/
 __pycache__/
-*.pyc
-data/*
-!data/.gitkeep
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+/data/
+/models/
+*.gguf
+*.gguf.part
+# Build output and release resources
+.build/
+/release/
+/dist/
+/build/
+/source-downloads/
+assistant_runtime/
+editor_runtime/*.tar.gz
+third_party/sources/
+*.spec

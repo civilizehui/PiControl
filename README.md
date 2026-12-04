@@ -1,88 +1,76 @@
-# Pi Control 0.8.2
+# Pi Control
 
-用于高擎 MiniPi Plus 机器人的电脑端控制面板，支持 Windows 10/11 x64 和 Ubuntu 24.04 amd64。
+用于高擎 MiniPi Plus 机器人的电脑端控制面板。当前版本：**0.8.2**。此仓库为私人项目归档及后续开发使用。
+
+[版本历史](CHANGELOG.md) · [使用说明](docs/USAGE.md) · [发行下载](https://github.com/civilizehui/PiControl/releases) · [第三方许可证](packaging/THIRD_PARTY_NOTICES.txt)
 
 ## 功能
 
-- 设备发现、SSH连接、状态监控和日志查询。
-- 动作库、收藏、键位配置与动作序列编排。
-- 键盘运动控制、头部控制、相机预览和音乐播放。
-- 动作包校验、部署、备份和回退。
-- 本地离线问答助手。
-- 内嵌远程编辑器，支持文件编辑、终端、Git、调试、Open VSX扩展和最多8路TCP端口转发。
+- 设备发现、SSH连接、实时状态和日志。
+- 动作库、键位编辑、收藏、动作序列与部署回退。
+- 键盘运动、头部控制、相机预览和音乐播放。
+- 本地Qwen离线问答助手。
+- 面板内远程编辑器、终端、Git、调试、扩展和TCP端口转发。
 
-## 安装与使用
+启动不会自动连接或操控机器人。具体操作、运行条件和数据目录见[使用说明](docs/USAGE.md)。
 
-Windows：运行 `PiControl-0.8.2-Windows-x64.exe`。如果系统提示缺少VC运行库，安装微软 Visual C++ 2015–2022 x64运行库。
+## 直接使用
 
-Ubuntu：安装 `pi-control_0.8.2_amd64.deb`，从应用菜单启动 Pi Control，也可运行 `pi-control`。
+在[v0.8.2下载页](https://github.com/civilizehui/PiControl/releases/tag/v0.8.2)下载：
 
-升级前，从旧面板右上角退出本机服务，再运行新版。只关闭浏览器不会停止本机服务。新版沿用原用户数据目录，不会自动连接机器人或执行动作。
+- Windows 10/11 x64：`PiControl-0.8.2-Windows-x64.exe`，双击运行。离线助手需要微软Visual C++ x64运行库。
+- Ubuntu 24.04 amd64：`pi-control_0.8.2_amd64.deb`，安装后从应用菜单打开。
+- 完整源码及运行组件：`PiControl-0.8.2-Source.zip`。
 
-浏览器默认打开 `http://127.0.0.1:8770`。添加设备后，核对SSH主机指纹并连接。操作步骤见面板内“操作教程”。
+这是私有仓库，下载前需登录有权访问的GitHub账号。升级前先在旧面板右上角退出本机服务。机器人端ARM64支持与电脑端amd64安装包是两回事。
 
-动作执行前需确认机器人支撑、周边空间、控制来源和实时反馈。停止编排不等于硬件急停。部署动作包后仍需按机器人的要求加载配置。
+## 从仓库源码运行
 
-## 远程开发
+需要Python 3.12或更新版本。Windows和Linux运行组件、编辑器安装包以及第三方库源码存放在Release附件中，避免把大二进制文件写进Git历史。
 
-支持远端 Linux x86_64 / ARM64、Python 3.8+，并需要满足编辑器的系统库要求。首次使用勾选“安装开发环境”，面板会通过SSH上传随附安装包；远端建议预留2GB空间。编辑器无需从GitHub下载，扩展安装仍需要远端网络。
-
-新版编辑器保留文件、终端、Git、调试和扩展功能，不预装Copilot服务组件。语言补全、调试需要对应扩展及工具链。面板中的本地问答助手独立运行。
-
-切换面板页面保留开发会话；停止开发或退出面板服务会结束该会话的终端与任务。请先保存文件。所有面板页面关闭30分钟后自动释放会话，SSH中断后远端开始清理子进程。
-
-## 离线助手
-
-首次准备时下载约812MB的Qwen3.5-0.8B Q8_0模型，之后可离线使用。已下载模型可继续复用。助手用于查询操作说明，不执行机器人动作。
-
-Windows模型目录为 `%LOCALAPPDATA%\PiControl\models`，Linux为 `~/.local/share/pi-control/models`。可通过 `PI_PANEL_MODEL_DIR`指定其他目录。
-
-## 源码运行与构建
-
-使用Python 3.12或更新版本。Linux运行 `./install.sh` 后执行 `./launch.sh`；也可安装 `requirements.txt` 后运行 `python launcher.py --no-browser`。
-
-构建环境安装 `requirements-dev.txt`，运行：
+先把`PiControl-0.8.2-Source.zip`下载到电脑，再执行：
 
 ```sh
-python packaging/collect_notices.py
-python packaging/build.py
-python packaging/make_deb.py
+python3 packaging/restore_resources.py /path/to/PiControl-0.8.2-Source.zip
+./install.sh
+./launch.sh
 ```
 
-Windows EXE需使用Windows Python运行 `packaging/build.py`。随附的Linux/Wine构建脚本为 `packaging/build_windows.sh`。两平台构建都需要源码包内的 `assistant_runtime` 和 `editor_runtime`。
+`restore_resources.py`校验源码包SHA256和文件清单，仅恢复`assistant_runtime/`、`editor_runtime/`及`third_party/sources/`，不覆盖应用代码或用户数据。也可以直接解压完整源码ZIP后运行。
 
-运行检查：
+若已登录GitHub CLI，可用以下命令下载：
 
 ```sh
+gh release download v0.8.2 --repo civilizehui/PiControl --pattern PiControl-0.8.2-Source.zip --dir source-downloads
+python3 packaging/restore_resources.py source-downloads/PiControl-0.8.2-Source.zip
+```
+
+默认打开`http://127.0.0.1:8770`。Git克隆版的运行数据存于`data/`，已通过`.gitignore`排除。离线助手首次使用另行下载模型，不将模型权重提交到仓库。
+
+## 构建与检查
+
+恢复上述运行组件后，安装`requirements-dev.txt`：
+
+```sh
+python -m pip install -r requirements-dev.txt
 python -m unittest discover -s tests -v
 for test in tests/test_*.js; do node "$test"; done
-```
-
-## 第三方组件
-
-第三方版权及许可证见 `THIRD_PARTY_NOTICES.txt`（源码内位于 `packaging/`），完整文本与对应库源码位于源码包的 `third_party/`。这些许可分别适用于对应组件，不表示整个控制面板采用同一许可证。
-
-Paramiko采用LGPL。接收本软件的用户可以为自身使用修改和重新构建本应用，也可以替换或修改其中的Paramiko；不限制为调试这些库修改所必需的逆向工程。修改库时，在构建环境安装修改后的Paramiko源码，再按上述步骤重新打包即可。提供的 `third_party/sources/paramiko-4.0.0.tar.gz`为对应库源码，构建脚本及应用源码一并提供。
-
-例如，在解压并修改Paramiko源码后：
-
-```sh
-python -m pip install --no-deps --force-reinstall /path/to/modified-paramiko
+python packaging/collect_notices.py
 python packaging/build.py
 ```
 
-使用的机器人SDK、ROS、OpenCV、FFmpeg和TensorRT由机器人环境提供，需遵循相应组件许可。自行安装的编辑器扩展也适用各自条款。
+Ubuntu DEB通过`python packaging/make_deb.py`生成。Windows EXE需要Windows Python；Linux/Wine构建入口为`packaging/build_windows.sh`。
 
-## 目录
+0.8.2已有237项Python检查和9组界面检查记录，并验证了编辑器编辑、终端、Git和调试。Windows包是在Wine配合微软原生VC运行库下检查，不能视作原生Windows或机器人实机验收。
 
-- `server.py`、`launcher.py`：本机服务和启动入口。
-- `panel/`：电脑端业务逻辑。
-- `remote/`：通过SSH运行的设备端辅助程序。
-- `web/`：界面和操作教程。
-- `resources/`：内置动作参考数据。
-- `assistant_runtime/`、`editor_runtime/`：推理及编辑器组件。
-- `packaging/`：构建脚本。
-- `third_party/`：第三方许可及库源码。
-- `tests/`：功能检查。
+## 历史版本
 
-源码版数据默认保存在 `data/`；安装版使用Windows的 `%LOCALAPPDATA%\PiControl`或Linux的 `~/.local/share/pi-control`。可用 `--data-dir`或 `PI_PANEL_DATA_DIR`指定数据目录。
+共18个带编号版本，10个保留完整源码快照，8个只保留原安装包和说明。详见[版本历史](CHANGELOG.md)。`v0.6.0`～`v0.6.7`标签是归档说明，不包含推测或反编译得到的源码。导入提交使用本次归档时间，原日期另行记录。
+
+## 第三方组件与权利
+
+本仓库没有将整个项目声明为MIT、Apache或其他开源项目。第三方许可分别适用于对应组件；许可证文本保留在`third_party/licenses/`和`packaging/THIRD_PARTY_NOTICES.txt`，相应库源码在完整源码ZIP的`third_party/sources/`中。
+
+Paramiko采用LGPL。接收本软件的用户可以为自身使用修改和重新构建本应用，也可以替换或修改其中的Paramiko；不限制为调试这些库修改所必需的逆向工程。修改后的库可通过`pip install --no-deps --force-reinstall /path/to/modified-paramiko`安装，再重新运行构建脚本。
+
+0.8.2编辑器未预装许可受限的Copilot服务组件；编辑、终端、Git、调试与面板自己的离线助手保留。机器人环境提供的SDK、ROS、OpenCV、FFmpeg、TensorRT以及自行安装的扩展适用各自条款。
