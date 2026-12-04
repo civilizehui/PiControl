@@ -1,0 +1,946 @@
+{
+  "root": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real",
+  "registered": [
+    {
+      "name": "left_kick",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "左脚踢球",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "x",
+        "remark": "左脚踢球"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/left_kick.yaml",
+          "exists": true,
+          "size": 3085
+        }
+      ]
+    },
+    {
+      "name": "big_kick_plus",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "003",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "y",
+        "remark": "右脚踢球"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/wyr_003_bigkick.yaml",
+          "exists": true,
+          "size": 3190
+        }
+      ]
+    },
+    {
+      "name": "save1",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "定位",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "a",
+        "remark": "左侧扑救"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/save87000.yaml",
+          "exists": true,
+          "size": 3184
+        }
+      ]
+    },
+    {
+      "name": "save_right",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "右侧扑救",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "b",
+        "remark": "右侧扑救"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/save_right.yaml",
+          "exists": true,
+          "size": 3086
+        }
+      ]
+    },
+    {
+      "name": "wyr_004",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "004",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "rt+b",
+        "remark": "wyr_004"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/wyr_004.yaml",
+          "exists": true,
+          "size": 3194
+        }
+      ]
+    },
+    {
+      "name": "wyr_005",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "005",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "rt+y",
+        "remark": "wyr_005"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/wyr_005.yaml",
+          "exists": true,
+          "size": 3182
+        }
+      ]
+    },
+    {
+      "name": "wyr_008",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "008",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "rt+rb",
+        "remark": "wyr_008"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/wyr_008.yaml",
+          "exists": true,
+          "size": 3182
+        }
+      ]
+    },
+    {
+      "name": "set_ball_kick",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "定位球",
+      "binding": null,
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_set_ball_kick.yaml",
+          "exists": true,
+          "size": 3312
+        }
+      ]
+    },
+    {
+      "name": "small_kick",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "小脚踢球",
+      "binding": null,
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_small_kick.yaml",
+          "exists": true,
+          "size": 3144
+        }
+      ]
+    },
+    {
+      "name": "big_kick",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "大脚踢球",
+      "binding": null,
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_big_kick.yaml",
+          "exists": true,
+          "size": 3388
+        }
+      ]
+    },
+    {
+      "name": "diving_save",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "鱼跃扑球",
+      "binding": null,
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_diving_save.yaml",
+          "exists": true,
+          "size": 3103
+        }
+      ]
+    },
+    {
+      "name": "tackle",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "抢断",
+      "binding": null,
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_tackle.yaml",
+          "exists": true,
+          "size": 3136
+        }
+      ]
+    },
+    {
+      "name": "confrontation",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "对抗",
+      "binding": null,
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_confrontation.yaml",
+          "exists": true,
+          "size": 3142
+        }
+      ]
+    },
+    {
+      "name": "bydticao",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "旭日东升",
+      "binding": null,
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_ticao_pi.yaml",
+          "exists": true,
+          "size": 3136
+        }
+      ]
+    },
+    {
+      "name": "byd_pi_flip",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "pi侧手翻",
+      "binding": null,
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_pi_flip.yaml",
+          "exists": true,
+          "size": 3580
+        }
+      ]
+    },
+    {
+      "name": "byd_pi_S_kick",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "S过人",
+      "binding": null,
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_pi_S_kick.yaml",
+          "exists": true,
+          "size": 3435
+        }
+      ]
+    },
+    {
+      "name": "byd_pi_fangshou",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "防守",
+      "binding": null,
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_pi_fangshou.yaml",
+          "exists": true,
+          "size": 3447
+        }
+      ]
+    },
+    {
+      "name": "byddance",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "舞蹈1",
+      "binding": null,
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_pi_dance.yaml",
+          "exists": false,
+          "size": null
+        }
+      ]
+    },
+    {
+      "name": "byd_dance1_subject3",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "舞蹈1",
+      "binding": null,
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_pi_dance1_subject3.yaml",
+          "exists": false,
+          "size": null
+        }
+      ]
+    },
+    {
+      "name": "byd_dance2_subject4",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "舞蹈2",
+      "binding": null,
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_pi_dance2_subject4.yaml",
+          "exists": false,
+          "size": null
+        }
+      ]
+    },
+    {
+      "name": "byd_pi_dance1_s",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "舞蹈1",
+      "binding": null,
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_pi_dance1_s.yaml",
+          "exists": false,
+          "size": null
+        }
+      ]
+    },
+    {
+      "name": "byd_pi_dance1_lab",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "舞蹈1",
+      "binding": null,
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_pi_dance1_lab.yaml",
+          "exists": false,
+          "size": null
+        }
+      ]
+    },
+    {
+      "name": "byd_dance1_subject1_pi_flip_cut1",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "来回走加侧手翻",
+      "binding": null,
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_dance1_subject1_pi_flip_cut1.yaml",
+          "exists": true,
+          "size": 3703
+        }
+      ]
+    },
+    {
+      "name": "byd_bb",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "bb",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "lt+b",
+        "remark": "bb"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_bb.yaml",
+          "exists": true,
+          "size": 3834
+        }
+      ]
+    },
+    {
+      "name": "byd_demo22",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "demo22",
+      "binding": null,
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_demo22.yaml",
+          "exists": true,
+          "size": 3835
+        }
+      ]
+    },
+    {
+      "name": "byd_sp8",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "sp8",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "lt+y",
+        "remark": "sp8"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_sp8.yaml",
+          "exists": true,
+          "size": 3834
+        }
+      ]
+    },
+    {
+      "name": "byd_zzx3",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "zzx3",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "lt+a",
+        "remark": "zzx3"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_zzx3.yaml",
+          "exists": true,
+          "size": 3838
+        }
+      ]
+    },
+    {
+      "name": "byd_kongfu",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "kongfu",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "lt+x",
+        "remark": "kongfu"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_kongfu.yaml",
+          "exists": true,
+          "size": 3953
+        }
+      ]
+    },
+    {
+      "name": "byd_bf4",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "后手翻",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "lt+rt+a",
+        "remark": "后手翻"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_bf4.yaml",
+          "exists": true,
+          "size": 4068
+        }
+      ]
+    },
+    {
+      "name": "byd_24shi_119",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "24式动作",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "null",
+        "remark": "24式动作"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_24shi_119.yaml",
+          "exists": true,
+          "size": 2562
+        }
+      ]
+    },
+    {
+      "name": "byd_motion2_5998_119",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "太极第二部分5998",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "null",
+        "remark": "太极第二部分5998"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_motion2_5998_119.yaml",
+          "exists": true,
+          "size": 2423
+        }
+      ]
+    },
+    {
+      "name": "byd_24shi_7250_119",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "24式第一部分7250",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "null",
+        "remark": "24式第一部分7250"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_24shi_7250_119.yaml",
+          "exists": true,
+          "size": 2572
+        }
+      ]
+    },
+    {
+      "name": "byd_motion2_b3000_119",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "太极第二部分加重躯干B最佳3000",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "null",
+        "remark": "太极第二部分加重躯干B最佳3000"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_motion2_b3000_119.yaml",
+          "exists": true,
+          "size": 2495
+        }
+      ]
+    },
+    {
+      "name": "byd_action3_fixedwrists119_trial",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "动作3 固定手腕头正向119试用版",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "null",
+        "remark": "动作3 固定手腕头正向119试用版"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_action3_fixedwrists119_trial.yaml",
+          "exists": true,
+          "size": 3480
+        }
+      ]
+    },
+    {
+      "name": "byd_action1_refine40_5500_119",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "action1 扰动增加40% 微调5500",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "null",
+        "remark": "action1 扰动增加40% 微调5500"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_action1_refine40_5500_119.yaml",
+          "exists": true,
+          "size": 3519
+        }
+      ]
+    },
+    {
+      "name": "byd_action1_B_9500_119",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "action1 B组 独立续训4000 终点9500",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "null",
+        "remark": "action1 B组 独立续训4000 终点9500"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_action1_B_9500_119.yaml",
+          "exists": true,
+          "size": 3502
+        }
+      ]
+    },
+    {
+      "name": "byd_action1_A_9500_119",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "action1 A组 独立续训4000 终点9500",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "null",
+        "remark": "action1 A组 独立续训4000 终点9500"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_action1_A_9500_119.yaml",
+          "exists": true,
+          "size": 3502
+        }
+      ]
+    },
+    {
+      "name": "byd_action1_B_plus10_12500_119",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "action1 B组 扰动再加10% 续训3000 终点12500",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "null",
+        "remark": "action1 B组 扰动再加10% 续训3000 终点12500"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_action1_B_plus10_12500_119.yaml",
+          "exists": true,
+          "size": 3511
+        }
+      ]
+    },
+    {
+      "name": "byd_action2_8400_119",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "action2 抗扰8400 119总输出 35.08s",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "null",
+        "remark": "action2 抗扰8400 119总输出 35.08s"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_action2_8400_119.yaml",
+          "exists": true,
+          "size": 3529
+        }
+      ]
+    },
+    {
+      "name": "byd_action1_soft_tracking_12750_119",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "action1 路线一软跟踪 最佳12750",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "null",
+        "remark": "action1 路线一软跟踪 最佳12750"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_action1_soft_tracking_12750_119.yaml",
+          "exists": true,
+          "size": 3526
+        }
+      ]
+    },
+    {
+      "name": "byd_taiji1021_guide_1500_119",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "太极1021 指南逻辑 当前相对最佳1500",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "null",
+        "remark": "太极1021 指南逻辑 当前相对最佳1500"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_taiji1021_guide_1500_119.yaml",
+          "exists": true,
+          "size": 3505
+        }
+      ]
+    },
+    {
+      "name": "byd_taiji1021_guide_3000_119",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "太极1021 指南逻辑 双仿真全程通过3000",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "null",
+        "remark": "太极1021 指南逻辑 双仿真全程通过3000"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_taiji1021_guide_3000_119.yaml",
+          "exists": true,
+          "size": 3505
+        }
+      ]
+    },
+    {
+      "name": "byd_taiji1021_smooth_4500_119",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "太极1021 从1500续训 平滑摩擦4500",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "null",
+        "remark": "太极1021 从1500续训 平滑摩擦4500"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_taiji1021_smooth_4500_119.yaml",
+          "exists": true,
+          "size": 3507
+        }
+      ]
+    },
+    {
+      "name": "byd_taiji1021_6700_119",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "太极1021 model_6700 新URDF训练策略",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "null",
+        "remark": "太极1021 model_6700 新URDF训练策略"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_taiji1021_6700_119.yaml",
+          "exists": true,
+          "size": 2581
+        }
+      ]
+    },
+    {
+      "name": "taiji1021_I02b_1750_119",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "太极1021 I02b-1750 实验版",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "null",
+        "remark": "太极1021 I02b-1750 实验版；地毯抗扰24/40，真机待验收"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/taiji1021_I02b_1750_119.yaml",
+          "exists": true,
+          "size": 2745
+        }
+      ]
+    },
+    {
+      "name": "byd_taiji1021_PiPlus_new_2750_119",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "太极1021 PiPlus_new 原始2750 199.68秒",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "null",
+        "remark": "太极1021 PiPlus_new 原始2750 199.68秒"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_taiji1021_PiPlus_new_2750_119.yaml",
+          "exists": true,
+          "size": 2704
+        }
+      ]
+    },
+    {
+      "name": "model_10411",
+      "section": "policy_change_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_policy.yaml",
+      "remark": "model_10411",
+      "binding": {
+        "section": "policy_change_config",
+        "key": "lt+rt+x",
+        "remark": "model_10411"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/model_10411.yaml",
+          "exists": true,
+          "size": 3381
+        }
+      ]
+    },
+    {
+      "name": "test",
+      "section": "multi_waypoint_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_waypoint.yaml",
+      "remark": "测试",
+      "binding": null,
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/pataijiev3.boost",
+          "exists": true,
+          "size": 5425
+        }
+      ]
+    },
+    {
+      "name": "hello",
+      "section": "multi_waypoint_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_waypoint.yaml",
+      "remark": "右手招手",
+      "binding": null,
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/hello.boost",
+          "exists": true,
+          "size": 1732
+        }
+      ]
+    },
+    {
+      "name": "woshou",
+      "section": "multi_waypoint_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_waypoint.yaml",
+      "remark": "握手",
+      "binding": null,
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/woshou.boost",
+          "exists": true,
+          "size": 426
+        }
+      ]
+    },
+    {
+      "name": "defense_shake",
+      "section": "multi_waypoint_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_waypoint.yaml",
+      "remark": "摇手防守",
+      "binding": null,
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/defense_shake.boost",
+          "exists": true,
+          "size": 1419
+        }
+      ]
+    },
+    {
+      "name": "defense_fix",
+      "section": "multi_waypoint_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_waypoint.yaml",
+      "remark": "固定手防守",
+      "binding": null,
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/defense_fix.boost",
+          "exists": true,
+          "size": 1419
+        }
+      ]
+    },
+    {
+      "name": "yangwo",
+      "section": "multi_waypoint_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_waypoint.yaml",
+      "remark": null,
+      "binding": {
+        "section": "multi_waypoint_config",
+        "key": "null",
+        "remark": "跌倒爬起仰卧"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/yangwozhuanfuwo.boost",
+          "exists": true,
+          "size": 1219
+        }
+      ]
+    },
+    {
+      "name": "fuwo",
+      "section": "multi_waypoint_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_waypoint.yaml",
+      "remark": null,
+      "binding": {
+        "section": "multi_waypoint_config",
+        "key": "null",
+        "remark": "跌倒爬起俯卧"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/fuwoqi_zixiang0310.boost",
+          "exists": true,
+          "size": 1636
+        }
+      ]
+    },
+    {
+      "name": "pataijie",
+      "section": "series_waypoint_config",
+      "registration_file": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/config/pi_plus_22dof/base_waypoint.yaml",
+      "remark": "爬台阶",
+      "binding": {
+        "section": "series_waypoint_config",
+        "key": "rt+x",
+        "remark": "爬台阶"
+      },
+      "files": [
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/series_xuridongsheng/zhanpa202601131034modified.boost",
+          "exists": true,
+          "size": 18551
+        },
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/series_xuridongsheng/pataijiev3.boost",
+          "exists": true,
+          "size": 5425
+        },
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/series_xuridongsheng/pataijiev3.boost",
+          "exists": true,
+          "size": 5425
+        },
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/series_xuridongsheng/pataijiev3.boost",
+          "exists": true,
+          "size": 5425
+        },
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/series_xuridongsheng/pataijiev3.boost",
+          "exists": true,
+          "size": 5425
+        },
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/series_xuridongsheng/taitou.boost",
+          "exists": true,
+          "size": 1903
+        },
+        {
+          "path": "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/action_config/series_xuridongsheng/taitou.boost",
+          "exists": true,
+          "size": 1903
+        }
+      ]
+    }
+  ],
+  "bound_count": 14,
+  "binding_count": 33,
+  "missing_registered_files": [
+    "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_pi_dance.yaml",
+    "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_pi_dance1_subject3.yaml",
+    "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_pi_dance2_subject4.yaml",
+    "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_pi_dance1_s.yaml",
+    "/home/nvidia/sim2real_master-feature-master_and_slave/install/share/sim2real/config/motion/byd_pi_dance1_lab.yaml"
+  ]
+}

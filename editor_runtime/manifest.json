@@ -1,0 +1,14 @@
+{
+  "amd64": {
+    "file": "code-server-4.146.0-pi1-amd64.tar.gz",
+    "sha256": "b9c7bd448d9a2573b4df6ba62e3126b3dba3f20ede675b7b2c88aebd7a6bac03",
+    "bytes": 132102281,
+    "upstream_sha256": "cf7e82ca5fe1df664d43a43d900c3c9710f8f3403a5e8d0e18f6a12d10d7401b"
+  },
+  "arm64": {
+    "file": "code-server-4.146.0-pi1-arm64.tar.gz",
+    "sha256": "b60888e0cc3beccf994e80420eff55aa392aa2af0dd4991a9448e4fe1af69e9d",
+    "bytes": 129448133,
+    "upstream_sha256": "3df88f7f1feecce3583ab0109c5f6bf14f90ae3a44939b4257ccd9850ef37a6e"
+  }
+}

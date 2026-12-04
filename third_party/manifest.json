@@ -1,0 +1,209 @@
+{
+  "application": "Pi Control",
+  "version": "0.8.2",
+  "components": [
+    {
+      "name": "paramiko",
+      "version": "4.0.0",
+      "licenses": [
+        "licenses/paramiko/paramiko-4.0.0.dist-info/licenses/LICENSE"
+      ],
+      "source": "sources/paramiko-4.0.0.tar.gz",
+      "source_url": "https://files.pythonhosted.org/packages/1f/e7/81fdcbc7f190cdb058cffc9431587eb289833bdd633e2002455ca9bb13d4/paramiko-4.0.0.tar.gz",
+      "source_sha256": "6a25f07b380cc9c9a88d2b920ad37167ac4667f8d9886ccebd8f90f654b5d69f"
+    },
+    {
+      "name": "PyYAML",
+      "version": "6.0.3",
+      "licenses": [
+        "licenses/PyYAML/pyyaml-6.0.3.dist-info/licenses/LICENSE"
+      ],
+      "source": "sources/pyyaml-6.0.3.tar.gz",
+      "source_url": "https://files.pythonhosted.org/packages/05/8e/961c0007c59b8dd7729d542c61a4d537767a59645b82a0b521206e1e25c2/pyyaml-6.0.3.tar.gz",
+      "source_sha256": "d76623373421df22fb4cf8817020cbb7ef15c725b9d5e45f17e189bfc384190f"
+    },
+    {
+      "name": "psutil",
+      "version": "7.2.2",
+      "licenses": [
+        "licenses/psutil/psutil-7.2.2.dist-info/LICENSE"
+      ],
+      "source": "sources/psutil-7.2.2.tar.gz",
+      "source_url": "https://files.pythonhosted.org/packages/aa/c6/d1ddf4abb55e93cebc4f2ed8b5d6dbad109ecb8d63748dd2b20ab5e57ebe/psutil-7.2.2.tar.gz",
+      "source_sha256": "0746f5f8d406af344fd547f1c8daa5f5c33dbc293bb8d6a16d80b4bb88f59372"
+    },
+    {
+      "name": "bcrypt",
+      "version": "5.0.0",
+      "licenses": [
+        "licenses/bcrypt/bcrypt-5.0.0.dist-info/licenses/LICENSE"
+      ],
+      "source": "sources/bcrypt-5.0.0.tar.gz",
+      "source_url": "https://files.pythonhosted.org/packages/d4/36/3329e2518d70ad8e2e5817d5a4cac6bba05a47767ec416c7d020a965f408/bcrypt-5.0.0.tar.gz",
+      "source_sha256": "f748f7c2d6fd375cc93d3fba7ef4a9e3a092421b8dbf34d8d4dc06be9492dfdd"
+    },
+    {
+      "name": "cryptography",
+      "version": "50.0.2",
+      "licenses": [
+        "licenses/cryptography/cryptography-50.0.2.dist-info/licenses/LICENSE",
+        "licenses/cryptography/cryptography-50.0.2.dist-info/licenses/LICENSE.APACHE",
+        "licenses/cryptography/cryptography-50.0.2.dist-info/licenses/LICENSE.BSD"
+      ],
+      "source": "sources/cryptography-50.0.2.tar.gz",
+      "source_url": "https://files.pythonhosted.org/packages/9d/af/182eb91b0df3fe75c4d9f26fe70684569566745f6ba7e5c9c73a862c5252/cryptography-50.0.2.tar.gz",
+      "source_sha256": "7b46165bb56eb4704e2eaaf86f3c940d19154535d9b0ca7d6d590b04060e00d5"
+    },
+    {
+      "name": "cffi",
+      "version": "2.1.1",
+      "licenses": [
+        "licenses/cffi/cffi-2.1.1.dist-info/licenses/LICENSE"
+      ],
+      "source": "sources/cffi-2.1.1.tar.gz",
+      "source_url": "https://files.pythonhosted.org/packages/9e/ef/008a1939e372c06329a3fce4279c02f328488f3526744906eeec3da7ad5f/cffi-2.1.1.tar.gz",
+      "source_sha256": "dd31f52ea1086513bb9df30f8fcee9b8918323ae067a3d5b78bc826a000712be"
+    },
+    {
+      "name": "PyNaCl",
+      "version": "1.6.2",
+      "licenses": [
+        "licenses/PyNaCl/pynacl-1.6.2.dist-info/licenses/LICENSE",
+        "licenses/PyNaCl/pynacl-1.6.2.dist-info/licenses/licenses/LICENSE.libsodium.txt"
+      ],
+      "source": "sources/pynacl-1.6.2.tar.gz",
+      "source_url": "https://files.pythonhosted.org/packages/d9/9a/4019b524b03a13438637b11538c82781a5eda427394380381af8f04f467a/pynacl-1.6.2.tar.gz",
+      "source_sha256": "018494d6d696ae03c7e656e5e74cdfd8ea1326962cc401bcf018f1ed8436811c"
+    },
+    {
+      "name": "pycparser",
+      "version": "3.12",
+      "licenses": [
+        "licenses/pycparser/pycparser-3.12.dist-info/licenses/LICENSE"
+      ],
+      "source": "sources/pycparser-3.12.tar.gz",
+      "source_url": "https://files.pythonhosted.org/packages/cb/27/eeb9f307bf07060f3d9f9aa0fb8c15b01bdfded0a941e4b2719c7f94cacd/pycparser-3.12.tar.gz",
+      "source_sha256": "f03387877eab82ce01bbdfd0ba7252ee55a90b1c708d5129e2ce915475cf1db6"
+    },
+    {
+      "name": "invoke",
+      "version": "3.0.3",
+      "licenses": [
+        "licenses/invoke/invoke-3.0.3.dist-info/licenses/LICENSE"
+      ],
+      "source": "sources/invoke-3.0.3.tar.gz",
+      "source_url": "https://files.pythonhosted.org/packages/33/f6/227c48c5fe47fa178ccf1fda8f047d16c97ba926567b661e9ce2045c600c/invoke-3.0.3.tar.gz",
+      "source_sha256": "437b6a622223824380bfb4e64f612711a6b648c795f565efc8625af66fb57f0c"
+    },
+    {
+      "name": "OpenSSL-3-LICENSE.txt",
+      "license_url": "https://raw.githubusercontent.com/openssl/openssl/openssl-3.0/LICENSE.txt",
+      "license_sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a",
+      "licenses": [
+        "licenses/OpenSSL-3-LICENSE.txt"
+      ]
+    },
+    {
+      "name": "LLVM-OpenMP-LICENSE.txt",
+      "license_url": "https://raw.githubusercontent.com/llvm/llvm-project/main/openmp/LICENSE.TXT",
+      "license_sha256": "fdad1758a9e1f9d5a81e18879b3406772115edc92c24bfa36b70c654f325e8e4",
+      "licenses": [
+        "licenses/LLVM-OpenMP-LICENSE.txt"
+      ]
+    },
+    {
+      "name": "nlohmann-json-LICENSE.txt",
+      "license_url": "https://raw.githubusercontent.com/nlohmann/json/v3.12.0/LICENSE.MIT",
+      "license_sha256": "46a65cffd1ea955132d95a8dd921640714a8d6b537d2e4e482d31145ae95b603",
+      "licenses": [
+        "licenses/nlohmann-json-LICENSE.txt"
+      ]
+    },
+    {
+      "name": "libyaml-LICENSE.txt",
+      "license_url": "https://raw.githubusercontent.com/yaml/libyaml/0.2.5/License",
+      "license_sha256": "c40112449f254b9753045925248313e9270efa36d226b22d82d4cc6c43c57f29",
+      "licenses": [
+        "licenses/libyaml-LICENSE.txt"
+      ]
+    },
+    {
+      "name": "Node-LICENSE.txt",
+      "license_url": "https://raw.githubusercontent.com/nodejs/node/v24.22.1/LICENSE",
+      "license_sha256": "5888dbb9a1d2b18f2c3e6c5f6af1b39de658372b402a0577b002777f14c62ace",
+      "licenses": [
+        "licenses/Node-LICENSE.txt"
+      ]
+    },
+    {
+      "name": "llama.cpp",
+      "version": "b12318",
+      "source": "sources/llama.cpp-b12318.tar.gz",
+      "licenses": [
+        "licenses/llama.cpp-LICENSE"
+      ]
+    },
+    {
+      "name": "GitHub Copilot SDK (JavaScript only)",
+      "version": "1.0.30-preview.0",
+      "license": "MIT",
+      "licenses": [
+        "licenses/GitHub-Copilot-SDK-MIT.txt"
+      ]
+    }
+  ],
+  "license_files": {
+    "licenses/Apache-2.0.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "licenses/CPython-LICENSE.txt": "62bec384df47b0328307db41455ff6ea2559e5546b394ac69148561b21703120",
+    "licenses/GFDL-1.3.txt": "110535522396708cea37c72a802c5e7e81391139f5f7985631c93ef242b206a4",
+    "licenses/GPL-3.txt": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+    "licenses/GitHub-Copilot-SDK-MIT.txt": "2510b446bc1f0cf9702453075d20cd88631e20e5642658edb7325d9c1eb534f7",
+    "licenses/LGPL-2.1.txt": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+    "licenses/LLVM-OpenMP-LICENSE.txt": "fdad1758a9e1f9d5a81e18879b3406772115edc92c24bfa36b70c654f325e8e4",
+    "licenses/Node-LICENSE.txt": "5888dbb9a1d2b18f2c3e6c5f6af1b39de658372b402a0577b002777f14c62ace",
+    "licenses/OpenSSL-3-LICENSE.txt": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a",
+    "licenses/PyNaCl/LICENSE": "d3174ad63e721d4c9dccb8ad4320848992d314369bc46319720b5802c9153fe9",
+    "licenses/PyNaCl/LICENSE.libsodium.txt": "508a76d186356c0dd807a670ef510964f8724557024796a2c426c6c0e19ab683",
+    "licenses/PyNaCl/pynacl-1.6.2.dist-info/licenses/LICENSE": "d3174ad63e721d4c9dccb8ad4320848992d314369bc46319720b5802c9153fe9",
+    "licenses/PyNaCl/pynacl-1.6.2.dist-info/licenses/licenses/LICENSE.libsodium.txt": "508a76d186356c0dd807a670ef510964f8724557024796a2c426c6c0e19ab683",
+    "licenses/PyYAML/pyyaml-6.0.3.dist-info/licenses/LICENSE": "8d3928f9dc4490fd635707cb88eb26bd764102a7282954307d3e5167a577e8a4",
+    "licenses/Qwen3.5-LICENSE": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a",
+    "licenses/bcrypt/bcrypt-5.0.0.dist-info/licenses/LICENSE": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90",
+    "licenses/cffi/cffi-2.1.1.dist-info/licenses/LICENSE": "5ba24ddc57067f9249add644c3afc41a5d6dc37e23433ef759d95df370b0af63",
+    "licenses/cryptography/cryptography-50.0.2.dist-info/licenses/LICENSE": "3e0c7c091a948b82533ba98fd7cbb40432d6f1a9acbf85f5922d2f99a93ae6bb",
+    "licenses/cryptography/cryptography-50.0.2.dist-info/licenses/LICENSE.APACHE": "aac73b3148f6d1d7111dbca32099f68d26c644c6813ae1e4f05f6579aa2663fe",
+    "licenses/cryptography/cryptography-50.0.2.dist-info/licenses/LICENSE.BSD": "602c4c7482de6479dd2e9793cda275e5e63d773dacd1eca689232ab7008fb4fb",
+    "licenses/invoke/invoke-3.0.3.dist-info/licenses/LICENSE": "7922f97f896f1d161e1ebf47083e304a23638361b255c6902b5e4f34eeda0dad",
+    "licenses/libffi8-copyright.txt": "737ff68f0eb104d3b0d96b291c3a8f40a775a3ec2b53f9b2e4bcfe3188bde118",
+    "licenses/libgcc-s1-copyright.txt": "20390f8a6f3b1e4d7cb45dd8652dabb259bbef688cbad839bcdb0b9ba7252f79",
+    "licenses/libgomp1-copyright.txt": "20390f8a6f3b1e4d7cb45dd8652dabb259bbef688cbad839bcdb0b9ba7252f79",
+    "licenses/libssl3t64-copyright.txt": "6a7da622fe0637a334d2a8fc470852d2ffb77d9a2b2f930f854e32a41ad6ef35",
+    "licenses/libstdc++6-copyright.txt": "20390f8a6f3b1e4d7cb45dd8652dabb259bbef688cbad839bcdb0b9ba7252f79",
+    "licenses/libyaml-LICENSE.txt": "c40112449f254b9753045925248313e9270efa36d226b22d82d4cc6c43c57f29",
+    "licenses/llama.cpp/vendor/cpp-httplib/LICENSE": "4b45cbe16d7b71b89ae6127e26e0d90a029198ca5e958ad8e3d0b8bbed364d8b",
+    "licenses/llama.cpp/vendor/hash/rotate-bits/LICENSE.md": "ca0b44aec101afb6b46f4c39b23369fa06a64fb9c0add37c2689d702156fee55",
+    "licenses/llama.cpp/vendor/hash/sha256/LICENSE": "b81d0022ca6367918c67b57e9647d3513ee58809fd4b0ef0b3492f1356bced25",
+    "licenses/llama.cpp/vendor/hash/xxhash/LICENSE": "6ffedbc0f7878612d2b23589f1ff2ab15633e1df7963a5d9fc750ec5500c7e7a",
+    "licenses/llama.cpp-LICENSE": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+    "licenses/miniaudio-LICENSE.txt": "bde09ed161fef45da2194cba70601aab33ca6fdfe6eed2e3d95efd15b48561f9",
+    "licenses/nlohmann-json-LICENSE.txt": "46a65cffd1ea955132d95a8dd921640714a8d6b537d2e4e482d31145ae95b603",
+    "licenses/paramiko/paramiko-4.0.0.dist-info/licenses/LICENSE": "5fa25bf5f395fd26e701c2e1de4ca7d162816986dc791c22f8f4226857ad1bb2",
+    "licenses/psutil/psutil-7.2.2.dist-info/LICENSE": "b89c063b3786e28e0c0a38f1931db61fed35e69dd2a2966fbecffee0f46c8d10",
+    "licenses/pycparser/pycparser-3.12.dist-info/licenses/LICENSE": "0a9e78156ae8b96caf1b4f11ac2df424b83de29736f9e757630548a6272fdf90",
+    "licenses/pyinstaller/COPYING.txt": "0598064c7d2718e38d7914a7d08343b2fa008e3bea9ebba2aa7a6ffa5900dd64",
+    "licenses/stb_image-LICENSE.txt": "323eac668c422203f3c54a24e077fd2e999ac6d79ac1872e619830cb3bcb34fe",
+    "licenses/subprocess-LICENSE.txt": "8fefbaedb46aa7f48bbb1ffd5cd791988e27043644b0d8e0e09073aab7cce139"
+  },
+  "source_files": {
+    "sources/bcrypt-5.0.0.tar.gz": "f748f7c2d6fd375cc93d3fba7ef4a9e3a092421b8dbf34d8d4dc06be9492dfdd",
+    "sources/cffi-2.1.1.tar.gz": "dd31f52ea1086513bb9df30f8fcee9b8918323ae067a3d5b78bc826a000712be",
+    "sources/cryptography-50.0.2.tar.gz": "7b46165bb56eb4704e2eaaf86f3c940d19154535d9b0ca7d6d590b04060e00d5",
+    "sources/invoke-3.0.3.tar.gz": "437b6a622223824380bfb4e64f612711a6b648c795f565efc8625af66fb57f0c",
+    "sources/llama.cpp-b12318.tar.gz": "d7f89e3661163f0c99f9e3f9e329a44bd2dcfbee5e20c1d9d3578400fab46bb9",
+    "sources/paramiko-4.0.0.tar.gz": "6a25f07b380cc9c9a88d2b920ad37167ac4667f8d9886ccebd8f90f654b5d69f",
+    "sources/psutil-7.2.2.tar.gz": "0746f5f8d406af344fd547f1c8daa5f5c33dbc293bb8d6a16d80b4bb88f59372",
+    "sources/pycparser-3.12.tar.gz": "f03387877eab82ce01bbdfd0ba7252ee55a90b1c708d5129e2ce915475cf1db6",
+    "sources/pynacl-1.6.2.tar.gz": "018494d6d696ae03c7e656e5e74cdfd8ea1326962cc401bcf018f1ed8436811c",
+    "sources/pyyaml-6.0.3.tar.gz": "d76623373421df22fb4cf8817020cbb7ef15c725b9d5e45f17e189bfc384190f"
+  }
+}

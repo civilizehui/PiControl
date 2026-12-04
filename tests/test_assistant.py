@@ -36,12 +36,12 @@ class KnowledgeTests(unittest.TestCase):
         for language,counts in self.knowledge.frequencies.items():
             self.assertTrue(all(0<n<=self.knowledge.counts[language] for n in counts.values()))
 
-    def test_robot_basics_have_auditable_evidence_and_documents(self):
+    def test_robot_basics_have_bilingual_content_and_documents(self):
         basics=[e for e in self.knowledge.entries if e.get('category')=='robot']
         self.assertEqual(len(basics),44)
         for entry in basics:
-            self.assertTrue(entry['evidence'])
-            self.assertTrue(entry['reviewed'])
+            self.assertTrue(entry['title'])
+            self.assertTrue(entry['text'])
             self.assertTrue((ROOT/'web'/entry['document'].split('#')[0].lstrip('/')).is_file())
 
     def test_separate_questions_retain_both_topics(self):

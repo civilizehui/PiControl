@@ -1,7 +1,4 @@
-"""Policy deployment primitives adapted from the robot's existing bushu.py.
-Source SHA256 e3d2ea8d092bc0c92aeafa8d49310a7eeea03a9ec7ae4573df917a536af11af9.
-No operations occur on import. The panel wrapper chooses only unused keys.
-"""
+"""动作包校验、部署事务和回退。"""
 import argparse
 
 
@@ -551,7 +548,7 @@ def build(files, stage, name):
 def atomic_write(path, contents):
     path.parent.mkdir(parents=True, exist_ok=True)
     mode = path.stat().st_mode & 0o777 if path.exists() else 0o644
-    fd, tmp = tempfile.mkstemp(prefix='.bushu-', dir=path.parent)
+    fd, tmp = tempfile.mkstemp(prefix='.pi-control-deploy-', dir=path.parent)
     try:
         with os.fdopen(fd, 'wb') as output:
             output.write(contents)
@@ -624,7 +621,7 @@ def rollback(backup):
     stopped()
     backup = Path(backup).resolve()
     if not within(backup, (PROJECT / 'backups').resolve()):
-        raise Error('请指定本 SDK backups 下由 bushu.sh 生成的备份目录。')
+        raise Error('请指定本 SDK backups 下的部署备份目录。')
     manifest = json.loads((backup / 'restore.json').read_text())
     if manifest.get('project') != str(PROJECT) or manifest.get('status') != 'deployed':
         raise Error('此备份不是有效、尚未回退的部署记录。')
@@ -653,9 +650,5 @@ def rollback(backup):
         raise
     manifest['status'] = 'rolled_back'
     atomic_write(backup / 'restore.json', json.dumps(manifest, ensure_ascii=False, indent=2).encode())
-    for filename in ('JOURNAL.md', 'MEMORY.md'):
-        path = PROJECT / filename
-        text = path.read_text() if path.exists() else f'# {filename[:-3]}\n'
-        atomic_write(path, (text + f'\n- {stamp()}：已回退部署 `{backup}`；恢复磁盘文件，未重启/实体验证。\n').encode())
     print('已回退；控制节点未启动。备份:', backup)
 

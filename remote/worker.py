@@ -45,7 +45,7 @@ class PanelTelemetry(core.Telemetry):
                     frame = sock.recv(72)
                     _, length, raw = struct.unpack("=IB3x8s", frame[:16])
                     if length == 8:
-                        # Preserve the tested core guard's input contract.
+                        # 保持运动检查所需的输入格式。
                         core.Telemetry.store(self, "temperature", (raw[4] + 256*raw[5])/100)
                 except socket.timeout:
                     pass

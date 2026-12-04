@@ -1,12 +1,106 @@
 [
- {"id":"camera-settings","topic":"camera","queries":"只降低清晰度 不改帧率 画面卡 流畅 模糊 相机 视频 调整 camera FPS resolution quality frame rate","title":"分别调整摄像头清晰度和帧率","title_en":"Change camera resolution and FPS independently","text":"1. 打开“机器人视野”，选择已连接的机器人；尚未枚举设备时先点“读取摄像头”。\n2. 如果正在预览，先点“关闭预览”。\n3. 清晰度可选720p或480p，帧率可选30或15 FPS；两项可以分别调整。只想降低清晰度时，把清晰度改为480p，帧率保持30 FPS。\n4. 点击“开启预览”，查看实际尺寸和实际接收帧率。\n默认设置是720p、30 FPS；实际帧率仍受设备和网络影响。","text_en":"1. Open Robot camera and select a connected robot. Use Read cameras if devices have not been listed.\n2. Stop the preview before changing settings.\n3. Resolution (720p / 480p) and FPS (30 / 15) are independent. To lower resolution only, choose 480p and keep 30 FPS.\n4. Start preview and check the actual dimensions and received FPS.\nDefaults are 720p and 30 FPS. Actual FPS depends on the device and network.","image":"camera-settings.png"},
- {"id":"robot-selector","topic":"actions","queries":"选不到 找不到 下拉列表 下拉框 没有机器人 不显示 选择机器人 搜索动作 dropdown missing robot select connected","title":"动作库、视野和任务区域没有可选机器人","title_en":"No robot is available in a selector","text":"这些区域只显示已连接且实时反馈有效的机器人，保存过的离线机器人不会列入。\n1. 回到“机器人总览”，找到目标机器人的卡片并连接。\n2. 等待SSH、ROS、控制代理和实时反馈就绪；仅SSH登录成功还不够。\n3. 再回到动作库或机器人视野选择机器人。动作库可点击“读取实机清单”更新动作。\n机器人断开或反馈过期后会自动从可选列表移除。","text_en":"Selectors show only connected robots with fresh status. Saved offline profiles are excluded.\n1. Open Robot overview and connect the target robot.\n2. Wait for SSH, ROS, the agent and fresh telemetry. SSH login alone is insufficient.\n3. Return to the action library or camera selector. Use Read robot inventory to update actions.\nDisconnected or stale robots are removed from the selectors."},
- {"id":"binding","topic":"actions","queries":"绑定 分配 按键 键位 改键 释放 清空 换键 取消 交换 assign unassign binding key shortcut release","title":"分配、修改或释放动作键位","title_en":"Assign, change or release action key bindings","text":"1. 连接目标机器人，并结束该机器人的键盘控制、任务和部署。进入“动作库与键位”。\n2. 点击“批量编辑键位”，搜索目标动作。卡片上的修改或分配按钮也可打开编辑器。\n3. 分配或修改：在“新键位”列选择组合键。选择已占用键位会交换两个动作的键位；当前动作原本未分配时，原占用动作会变成未分配。\n4. 取消分配：点击该行“清空”释放键位，再按需分配给其他动作。此时仍只是草稿，可撤销。\n5. 点击“核对变更”，确认后点击“确认保存全部”。\n6. 保存后受影响动作显示“待重启”。确保机器人可靠支撑，正常重启机器人，然后重新连接并读取清单，核对新键位。原厂运控没有已确认的键位热更新接口。","text_en":"1. Connect the robot and stop its keyboard session, tasks and deployments. Open Action library & key bindings.\n2. Open Batch edit bindings and search for the action.\n3. Choose its new key combination. An occupied key swaps the bindings; if the selected action had no key, the previous owner becomes unassigned.\n4. To release a binding, click Clear on its row. Changes are still a draft and can be undone.\n5. Review changes, then confirm saving all changes.\n6. Affected actions require a normal robot reboot while safely supported. Reconnect and read the inventory to verify. No verified native hot-reload interface is available.","image":"bindings-batch.jpg"},
- {"id":"keyboard-navigation","topic":"keyboard","queries":"键盘 换页 切换 页面 界面 停止 输入 打字 navigation switching pages keyboard stopped typing","title":"切换页面时键盘控制是否保持","title_en":"Keyboard control when switching panels","text":"在软件内部切换面板时，键盘控制保持启用，但会清空正在按住的方向并回中输入。\n点击输入框打字时暂停方向输入，避免W/A/S/D等文字变成移动指令。顶部“停止 · Esc”按钮或Esc键可结束控制。\n页面失去焦点、切到后台、打开弹窗，或连接和执行条件失效时，键盘控制会停止，需要重新启用。","text_en":"Switching workspace panels keeps keyboard control enabled, but clears held directions and sends neutral input.\nTyping in a text field pauses direction input. Stop · Esc in the header or Escape ends control.\nLosing page focus, backgrounding the page, opening a dialog or losing valid control conditions stops the session; enable it again when ready."},
- {"id":"keyboard-start","topic":"keyboard","queries":"启用 开启 键盘 行走 移动 转向 W A S D Q E enable start keyboard walk","title":"开启键盘控制","title_en":"Enable keyboard control","text":"1. 在总览连接机器人，确认DEFAULT、有效反馈和足够电量，切换到“程序”输入。\n2. 进入“动作库与键位”，选择该机器人；如果蹲着，先点击“站立”并确认，等站稳。\n3. 点击“动作准备”，确认任务并等待完成。\n4. 在键盘未启用时选择移动和转向档位，初次建议选“低”。\n5. 确认现场可安全行走、有人能立即停机，勾选现场条件，点击“启用键盘”。\n6. W/S前后，A/D横移，Q/E转向；松键或空格回中。Esc或顶部“停止 · Esc”结束控制。","text_en":"1. Connect the robot, verify DEFAULT, fresh telemetry and sufficient battery, and select Program input.\n2. Open Action library and select it. If crouched, use Stand, confirm and wait until standing.\n3. Use Prepare motion, confirm the task and wait for completion.\n4. Select movement and turning gears before enabling the keyboard; start with Low.\n5. Confirm a clear area and an operator able to stop immediately, check the site conditions and enable keyboard control.\n6. W/S moves forward/backward, A/D strafes and Q/E turns. Release keys or Space for neutral input; Escape or Stop · Esc ends control.","image":"keyboard.jpg"},
- {"id":"speed-values","topic":"keyboard","queries":"转向 速度 最大 最高 档位 低 中 高 数值 前后 横移 限速 turning speed maximum gear values","title":"四个速度档位的数值","title_en":"Values of the four speed gears","text":"档位依次为：低 / 中 / 高 / 最大。\n前后输入：0.215 / 0.233 / 0.251 / 0.264。\n左右横移输入：0.393 / 0.396 / 0.399 / 0.402。\n转向输入：0.520 / 0.580 / 0.640 / 0.700，因此转向最高档为0.700。\n这些是归一化控制输入，不是实际米/秒或角速度。移动滑杆同时调整前后和横移，转向滑杆单独调整Q/E；先停用键盘再改档位。","text_en":"Gears are Low / Medium / High / Maximum.\nForward/backward: 0.215 / 0.233 / 0.251 / 0.264.\nStrafe: 0.393 / 0.396 / 0.399 / 0.402.\nTurning: 0.520 / 0.580 / 0.640 / 0.700; maximum turning input is 0.700.\nThese are normalized control inputs, not physical speeds. Movement adjusts forward and strafe together; turning adjusts Q/E separately. Disable keyboard control before changing gears."},
- {"id":"refresh","topic":"overview","queries":"刷新 解锁 锁定 箭头 重启 状态 refresh unlock restart locked","title":"刷新状态会做什么","title_en":"What Refresh status does","text":"刷新不会重启机器人、重载模型或重新执行动作。它在机器人端核对实时关节、IMU、输入来源和运控日志。\n入口在总览机器人卡片右上角，“已连接”和三个点之间的箭头图标。\n解除历史锁定需要输入回中、站姿或蹲姿可确认、连续3秒关节稳定、22关节输出完整，并确认旧任务已结束。仍在运行、新故障、反馈过期或缺少结束证据时保留锁定。核对后释放旧任务也不会继续其剩余步骤。","text_en":"Refresh does not reboot the robot, reload models or replay actions. It verifies live joints, IMU, input ownership and controller logs on the robot.\nUse the arrow between Connected and the three-dot menu on the robot card.\nClearing an old lock requires neutral input, a confirmed standing/crouched pose, 3 seconds of stable joints, complete 22-joint output and evidence that the old task ended. Active tasks, new faults, stale feedback or missing completion evidence keep the lock. Remaining task steps never resume automatically."},
- {"id":"discovery","topic":"overview","queries":"扫描 原理 频段 频率 wifi SSH 设备 一定 机器人 身份 discover scan wifi SSH device identification","title":"扫描怎样判断是不是机器人","title_en":"How discovery identifies a robot","text":"扫描的是电脑当前IPv4局域网，不是在特定无线频率段扫描。较大子网限制在当前/24范围。\n“发现的机器人”表示机器人代理已经响应，结果显示IP和实际代理标识。\n“其他SSH设备”只说明该设备SSH端口可达，不能确定它是机器人，也不会自动当作机器人连接。首次连接仍需输入凭据并核对主机指纹。\n从总览点击“扫描机器人”，选择网络；找到目标后点击“连接”或“添加并连接”。扫描不会执行动作或尝试密码。","text_en":"Discovery scans the computer's IPv4 LAN, not a radio frequency band. Large subnets are limited to the current /24.\nDiscovered robots have responded through the robot agent and include an IP and actual agent ID.\nOther SSH devices only have a reachable SSH service; that does not establish robot identity. Connection still requires credentials and host-fingerprint verification.\nUse Find robots in Overview, select the network, then Connect or Add & connect. Scanning sends no motion commands or password attempts.","image":"discovery.jpg"},
- {"id":"font","topic":"overview","queries":"字体 字号 放大 缩小 英文 中文 语言 大小 font language english chinese size","title":"更改语言与字体大小","title_en":"Change language and font size","text":"进入“机器人总览”，在顶部“界面设置”选择简体中文或English。\n“字体大小”提供小90%、标准100%、大125%；默认标准100%。选择后立即应用并保存在当前浏览器。\n原厂日志、用户动作名和文件路径保留原文。","text_en":"Open Robot overview and use Display settings to select Simplified Chinese or English.\nFont size offers Small 90%, Standard 100% and Large 125%; Standard is the default. Changes apply immediately and are saved in this browser.\nNative logs, user action names and paths retain their original text."},
- {"id":"stand","topic":"overview","queries":"站起来 站立 蹲下 蹲姿 站起 stand crouch","title":"站立或蹲下","title_en":"Stand or crouch","text":"在“机器人总览”找到已连接机器人的卡片，切换到“程序”并等待输入来源核对成功。\n点击“站立”或“蹲下”，在任务核对窗口确认目标、步骤和现场条件，再提交。提交后留在总览并显示任务进度。按钮不可用时查看卡片提示，先处理实际原因。\n操作助手只能说明步骤，不会替你发送站立或蹲下指令。","text_en":"In Robot overview, find the connected robot, select Program and wait for input ownership to be verified.\nClick Stand or Crouch, then review the target, steps and site conditions before submitting. The overview remains open and displays progress. If disabled, read the card's reason first.\nThe operation assistant explains these steps; it does not send Stand or Crouch commands."}
+  {
+    "id": "camera-settings",
+    "topic": "camera",
+    "queries": "只降低清晰度 不改帧率 画面卡 流畅 模糊 相机 视频 调整 camera FPS resolution quality frame rate",
+    "title": "分别调整摄像头清晰度和帧率",
+    "title_en": "Change camera resolution and FPS independently",
+    "text": "1. 打开“机器人视野”，选择已连接的机器人；尚未枚举设备时先点“读取摄像头”。\n2. 如果正在预览，先点“关闭预览”。\n3. 清晰度可选720p或480p，帧率可选30或15 FPS；两项可以分别调整。只想降低清晰度时，把清晰度改为480p，帧率保持30 FPS。\n4. 点击“开启预览”，查看实际尺寸和实际接收帧率。\n默认设置是720p、30 FPS；实际帧率仍受设备和网络影响。",
+    "text_en": "1. Open Robot camera and select a connected robot. Use Read cameras if devices have not been listed.\n2. Stop the preview before changing settings.\n3. Resolution (720p / 480p) and FPS (30 / 15) are independent. To lower resolution only, choose 480p and keep 30 FPS.\n4. Start preview and check the actual dimensions and received FPS.\nDefaults are 720p and 30 FPS. Actual FPS depends on the device and network.",
+    "image": "camera-settings.png",
+    "evidence": []
+  },
+  {
+    "id": "robot-selector",
+    "topic": "actions",
+    "queries": "选不到 找不到 下拉列表 下拉框 没有机器人 不显示 选择机器人 搜索动作 dropdown missing robot select connected",
+    "title": "动作库、视野和任务区域没有可选机器人",
+    "title_en": "No robot is available in a selector",
+    "text": "这些区域只显示已连接且实时反馈有效的机器人，保存过的离线机器人不会列入。\n1. 回到“机器人总览”，找到目标机器人的卡片并连接。\n2. 等待SSH、ROS、控制代理和实时反馈就绪；仅SSH登录成功还不够。\n3. 再回到动作库或机器人视野选择机器人。动作库可点击“读取实机清单”更新动作。\n机器人断开或反馈过期后会自动从可选列表移除。",
+    "text_en": "Selectors show only connected robots with fresh status. Saved offline profiles are excluded.\n1. Open Robot overview and connect the target robot.\n2. Wait for SSH, ROS, the agent and fresh telemetry. SSH login alone is insufficient.\n3. Return to the action library or camera selector. Use Read robot inventory to update actions.\nDisconnected or stale robots are removed from the selectors.",
+    "evidence": []
+  },
+  {
+    "id": "binding",
+    "topic": "actions",
+    "queries": "绑定 分配 按键 键位 改键 释放 清空 换键 取消 交换 assign unassign binding key shortcut release",
+    "title": "分配、修改或释放动作键位",
+    "title_en": "Assign, change or release action key bindings",
+    "text": "1. 连接目标机器人，并结束该机器人的键盘控制、任务和部署。进入“动作库与键位”。\n2. 点击“批量编辑键位”，搜索目标动作。卡片上的修改或分配按钮也可打开编辑器。\n3. 分配或修改：在“新键位”列选择组合键。选择已占用键位会交换两个动作的键位；当前动作原本未分配时，原占用动作会变成未分配。\n4. 取消分配：点击该行“清空”释放键位，再按需分配给其他动作。此时仍只是草稿，可撤销。\n5. 点击“核对变更”，确认后点击“确认保存全部”。\n6. 保存后受影响动作显示“待重启”。确保机器人可靠支撑，正常重启机器人，然后重新连接并读取清单，核对新键位。原厂运控没有已确认的键位热更新接口。",
+    "text_en": "1. Connect the robot and stop its keyboard session, tasks and deployments. Open Action library & key bindings.\n2. Open Batch edit bindings and search for the action.\n3. Choose its new key combination. An occupied key swaps the bindings; if the selected action had no key, the previous owner becomes unassigned.\n4. To release a binding, click Clear on its row. Changes are still a draft and can be undone.\n5. Review changes, then confirm saving all changes.\n6. Affected actions require a normal robot reboot while safely supported. Reconnect and read the inventory to verify. No verified native hot-reload interface is available.",
+    "image": "bindings-batch.jpg",
+    "evidence": []
+  },
+  {
+    "id": "keyboard-navigation",
+    "topic": "keyboard",
+    "queries": "键盘 换页 切换 页面 界面 停止 输入 打字 navigation switching pages keyboard stopped typing",
+    "title": "切换页面时键盘控制是否保持",
+    "title_en": "Keyboard control when switching panels",
+    "text": "在软件内部切换面板时，键盘控制保持启用，但会清空正在按住的方向并回中输入。\n点击输入框打字时暂停方向输入，避免W/A/S/D等文字变成移动指令。顶部“停止 · Esc”按钮或Esc键可结束控制。\n页面失去焦点、切到后台、打开弹窗，或连接和执行条件失效时，键盘控制会停止，需要重新启用。",
+    "text_en": "Switching workspace panels keeps keyboard control enabled, but clears held directions and sends neutral input.\nTyping in a text field pauses direction input. Stop · Esc in the header or Escape ends control.\nLosing page focus, backgrounding the page, opening a dialog or losing valid control conditions stops the session; enable it again when ready.",
+    "evidence": []
+  },
+  {
+    "id": "keyboard-start",
+    "topic": "keyboard",
+    "queries": "启用 开启 键盘 行走 移动 转向 W A S D Q E enable start keyboard walk",
+    "title": "开启键盘控制",
+    "title_en": "Enable keyboard control",
+    "text": "1. 在总览连接机器人，确认DEFAULT、有效反馈和足够电量，切换到“程序”输入。\n2. 进入“动作库与键位”，选择该机器人；如果蹲着，先点击“站立”并确认，等站稳。\n3. 点击“动作准备”，确认任务并等待完成。\n4. 在键盘未启用时选择移动和转向档位，初次建议选“低”。\n5. 确认现场可安全行走、有人能立即停机，勾选现场条件，点击“启用键盘”。\n6. W/S前后，A/D横移，Q/E转向；松键或空格回中。Esc或顶部“停止 · Esc”结束控制。",
+    "text_en": "1. Connect the robot, verify DEFAULT, fresh telemetry and sufficient battery, and select Program input.\n2. Open Action library and select it. If crouched, use Stand, confirm and wait until standing.\n3. Use Prepare motion, confirm the task and wait for completion.\n4. Select movement and turning gears before enabling the keyboard; start with Low.\n5. Confirm a clear area and an operator able to stop immediately, check the site conditions and enable keyboard control.\n6. W/S moves forward/backward, A/D strafes and Q/E turns. Release keys or Space for neutral input; Escape or Stop · Esc ends control.",
+    "image": "keyboard.jpg",
+    "evidence": []
+  },
+  {
+    "id": "speed-values",
+    "topic": "keyboard",
+    "queries": "转向 速度 最大 最高 档位 低 中 高 数值 前后 横移 限速 turning speed maximum gear values",
+    "title": "四个速度档位的数值",
+    "title_en": "Values of the four speed gears",
+    "text": "档位依次为：低 / 中 / 高 / 最大。\n前后输入：0.215 / 0.233 / 0.251 / 0.264。\n左右横移输入：0.393 / 0.396 / 0.399 / 0.402。\n转向输入：0.520 / 0.580 / 0.640 / 0.700，因此转向最高档为0.700。\n这些是归一化控制输入，不是实际米/秒或角速度。移动滑杆同时调整前后和横移，转向滑杆单独调整Q/E；先停用键盘再改档位。",
+    "text_en": "Gears are Low / Medium / High / Maximum.\nForward/backward: 0.215 / 0.233 / 0.251 / 0.264.\nStrafe: 0.393 / 0.396 / 0.399 / 0.402.\nTurning: 0.520 / 0.580 / 0.640 / 0.700; maximum turning input is 0.700.\nThese are normalized control inputs, not physical speeds. Movement adjusts forward and strafe together; turning adjusts Q/E separately. Disable keyboard control before changing gears.",
+    "evidence": []
+  },
+  {
+    "id": "refresh",
+    "topic": "overview",
+    "queries": "刷新 解锁 锁定 箭头 重启 状态 refresh unlock restart locked",
+    "title": "刷新状态会做什么",
+    "title_en": "What Refresh status does",
+    "text": "刷新不会重启机器人、重载模型或重新执行动作。它在机器人端核对实时关节、IMU、输入来源和运控日志。\n入口在总览机器人卡片右上角，“已连接”和三个点之间的箭头图标。\n解除历史锁定需要输入回中、站姿或蹲姿可确认、连续3秒关节稳定、22关节输出完整，并确认旧任务已结束。仍在运行、新故障、反馈过期或缺少结束证据时保留锁定。核对后释放旧任务也不会继续其剩余步骤。",
+    "text_en": "Refresh does not reboot the robot, reload models or replay actions. It verifies live joints, IMU, input ownership and controller logs on the robot.\nUse the arrow between Connected and the three-dot menu on the robot card.\nClearing an old lock requires neutral input, a confirmed standing/crouched pose, 3 seconds of stable joints, complete 22-joint output and evidence that the old task ended. Active tasks, new faults, stale feedback or missing completion evidence keep the lock. Remaining task steps never resume automatically.",
+    "evidence": []
+  },
+  {
+    "id": "discovery",
+    "topic": "overview",
+    "queries": "扫描 原理 频段 频率 wifi SSH 设备 一定 机器人 身份 discover scan wifi SSH device identification",
+    "title": "扫描怎样判断是不是机器人",
+    "title_en": "How discovery identifies a robot",
+    "text": "扫描的是电脑当前IPv4局域网，不是在特定无线频率段扫描。较大子网限制在当前/24范围。\n“发现的机器人”表示机器人代理已经响应，结果显示IP和实际代理标识。\n“其他SSH设备”只说明该设备SSH端口可达，不能确定它是机器人，也不会自动当作机器人连接。首次连接仍需输入凭据并核对主机指纹。\n从总览点击“扫描机器人”，选择网络；找到目标后点击“连接”或“添加并连接”。扫描不会执行动作或尝试密码。",
+    "text_en": "Discovery scans the computer's IPv4 LAN, not a radio frequency band. Large subnets are limited to the current /24.\nDiscovered robots have responded through the robot agent and include an IP and actual agent ID.\nOther SSH devices only have a reachable SSH service; that does not establish robot identity. Connection still requires credentials and host-fingerprint verification.\nUse Find robots in Overview, select the network, then Connect or Add & connect. Scanning sends no motion commands or password attempts.",
+    "image": "discovery.jpg",
+    "evidence": []
+  },
+  {
+    "id": "font",
+    "topic": "overview",
+    "queries": "字体 字号 放大 缩小 英文 中文 语言 大小 font language english chinese size",
+    "title": "更改语言与字体大小",
+    "title_en": "Change language and font size",
+    "text": "进入“机器人总览”，在顶部“界面设置”选择简体中文或English。\n“字体大小”提供小90%、标准100%、大125%；默认标准100%。选择后立即应用并保存在当前浏览器。\n原厂日志、用户动作名和文件路径保留原文。",
+    "text_en": "Open Robot overview and use Display settings to select Simplified Chinese or English.\nFont size offers Small 90%, Standard 100% and Large 125%; Standard is the default. Changes apply immediately and are saved in this browser.\nNative logs, user action names and paths retain their original text.",
+    "evidence": []
+  },
+  {
+    "id": "stand",
+    "topic": "overview",
+    "queries": "站起来 站立 蹲下 蹲姿 站起 stand crouch",
+    "title": "站立或蹲下",
+    "title_en": "Stand or crouch",
+    "text": "在“机器人总览”找到已连接机器人的卡片，切换到“程序”并等待输入来源核对成功。\n点击“站立”或“蹲下”，在任务核对窗口确认目标、步骤和现场条件，再提交。提交后留在总览并显示任务进度。按钮不可用时查看卡片提示，先处理实际原因。\n操作助手只能说明步骤，不会替你发送站立或蹲下指令。",
+    "text_en": "In Robot overview, find the connected robot, select Program and wait for input ownership to be verified.\nClick Stand or Crouch, then review the target, steps and site conditions before submitting. The overview remains open and displays progress. If disabled, read the card's reason first.\nThe operation assistant explains these steps; it does not send Stand or Crouch commands.",
+    "evidence": []
+  }
 ]

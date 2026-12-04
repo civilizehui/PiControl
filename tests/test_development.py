@@ -11,6 +11,7 @@ import tempfile
 import threading
 import time
 import unittest
+import paramiko
 from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -35,42 +36,77 @@ class DevelopmentTests(unittest.TestCase):
                     remote.install(Path(directory), False, threading.Event())
                 download.assert_not_called()
 
+    def runtime_archive(self, name=None):
+        archive = io.BytesIO()
+        with tarfile.open(fileobj=archive, mode='w:gz') as bundle:
+            item = tarfile.TarInfo(name or ('code-server-%s-linux-amd64/bin/code-server' % remote.VERSION))
+            item.size, item.mode = 5, 0o755
+            bundle.addfile(item, io.BytesIO(b'hello'))
+        return archive.getvalue()
+
+    def cache_archive(self, root, raw, digest):
+        archive = root / 'archives' / (digest + '.tar.gz')
+        archive.parent.mkdir(exist_ok=True)
+        archive.write_bytes(raw)
+        return archive
+
     def test_installer_hash_and_cancel_cleanup(self):
         for cancelled in (False, True):
             with self.subTest(cancelled=cancelled), tempfile.TemporaryDirectory() as directory:
-                stop = threading.Event()
-                if cancelled:
-                    stop.set()
-                with patch.object(remote.platform, 'machine', return_value='x86_64'), patch.object(remote.urllib.request, 'urlopen', return_value=io.BytesIO(b'wrong content')):
-                    with self.assertRaisesRegex(RuntimeError, '取消|SHA256'):
-                        remote.install(Path(directory), True, stop)
-                self.assertEqual(list(Path(directory).iterdir()), [])
+                root=Path(directory);stop=threading.Event()
+                if cancelled: stop.set()
+                archive=self.cache_archive(root,b'wrong content',remote.DIGESTS['amd64'])
+                with patch.object(remote.platform,'machine',return_value='x86_64'):
+                    with self.assertRaisesRegex(RuntimeError,'取消|SHA256'):
+                        remote.install(root,True,stop)
+                self.assertTrue(archive.exists())
+                self.assertFalse(any(root.glob('code-server-*')))
 
     def test_installer_publishes_verified_archive_atomically(self):
-        name = 'code-server-%s-linux-amd64' % remote.VERSION
-        archive = io.BytesIO()
-        with tarfile.open(fileobj=archive, mode='w:gz') as bundle:
-            item = tarfile.TarInfo(name + '/bin/code-server')
-            item.size, item.mode = 5, 0o755
-            bundle.addfile(item, io.BytesIO(b'hello'))
-        raw = archive.getvalue()
-        with tempfile.TemporaryDirectory() as directory, patch.object(remote.platform, 'machine', return_value='x86_64'), patch.dict(remote.DIGESTS, amd64=hashlib.sha256(raw).hexdigest()), patch.object(remote.urllib.request, 'urlopen', return_value=io.BytesIO(raw)):
-            executable = remote.install(Path(directory), True, threading.Event())
-            self.assertEqual(executable.read_bytes(), b'hello')
-            self.assertEqual(remote.install(Path(directory), False, threading.Event()), executable)
-            self.assertEqual(len(list(Path(directory).iterdir())), 1)
+        raw=self.runtime_archive();digest=hashlib.sha256(raw).hexdigest()
+        with tempfile.TemporaryDirectory() as directory, patch.object(remote.platform,'machine',return_value='x86_64'), patch.dict(remote.DIGESTS,amd64=digest):
+            root=Path(directory);archive=self.cache_archive(root,raw,digest)
+            executable=remote.install(root,True,threading.Event())
+            self.assertEqual(executable.read_bytes(),b'hello')
+            self.assertEqual(remote.install(root,False,threading.Event()),executable)
+            self.assertFalse(archive.exists())
+            self.assertIn('-pi1',str(executable))
 
     def test_installer_rejects_path_traversal(self):
-        archive = io.BytesIO()
-        with tarfile.open(fileobj=archive, mode='w:gz') as bundle:
-            item = tarfile.TarInfo('../outside')
-            item.size = 1
-            bundle.addfile(item, io.BytesIO(b'x'))
-        raw = archive.getvalue()
-        with tempfile.TemporaryDirectory() as directory, patch.object(remote.platform, 'machine', return_value='x86_64'), patch.dict(remote.DIGESTS, amd64=hashlib.sha256(raw).hexdigest()), patch.object(remote.urllib.request, 'urlopen', return_value=io.BytesIO(raw)):
-            with self.assertRaisesRegex(RuntimeError, '路径无效'):
-                remote.install(Path(directory), True, threading.Event())
-            self.assertEqual(list(Path(directory).iterdir()), [])
+        raw=self.runtime_archive('../outside');digest=hashlib.sha256(raw).hexdigest()
+        with tempfile.TemporaryDirectory() as directory, patch.object(remote.platform,'machine',return_value='x86_64'), patch.dict(remote.DIGESTS,amd64=digest):
+            root=Path(directory);self.cache_archive(root,raw,digest)
+            with self.assertRaisesRegex(RuntimeError,'路径无效'):
+                remote.install(root,True,threading.Event())
+            self.assertFalse(any(root.glob('code-server-*')))
+
+    def test_installer_waits_for_upload_and_cancels(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(remote.platform,'machine',return_value='x86_64'), patch.object(remote,'emit') as emit:
+            stop=threading.Event();stop.set()
+            with self.assertRaisesRegex(RuntimeError,'取消'):
+                remote.install(Path(directory),True,stop,threading.Event())
+            self.assertEqual(emit.call_args.kwargs['state'],'need_runtime')
+
+    def test_runtime_upload_uses_verified_local_bytes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);ssh=LocalSSH(root/'home');resources=root/'resources/editor_runtime';resources.mkdir(parents=True)
+            raw=self.runtime_archive();digest=hashlib.sha256(raw).hexdigest()
+            (resources/'test.tar.gz').write_bytes(raw)
+            (resources/'manifest.json').write_text(json.dumps({'amd64':{'file':'test.tar.gz','bytes':len(raw),'sha256':digest}}))
+            profile=validate_robot(dict(id='fixture',host='127.0.0.1',port=ssh.port,username='fixture',sdk_path=str(root)))
+            session=DevelopmentSession(profile,{})
+            session.client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+            try:
+                session.client.connect('127.0.0.1',port=ssh.port,username='fixture',password='fixture-only')
+                with patch('panel.development.ROOT',resources.parent):
+                    session.upload_runtime({'arch':'amd64','sha256':digest})
+                    cached=root/'home/.local/share/pi-control/development/archives'/(digest+'.tar.gz')
+                    self.assertEqual(cached.read_bytes(),raw)
+                    (resources/'test.tar.gz').write_bytes(b'corrupt')
+                    with self.assertRaisesRegex(RuntimeError,'损坏'):
+                        session.upload_runtime({'arch':'amd64','sha256':digest})
+            finally:
+                session.close();ssh.close()
 
     def test_tunnel_roundtrip_and_cleanup(self):
         class Echo(socketserver.BaseRequestHandler):
@@ -152,7 +188,7 @@ class DevelopmentLifecycleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory)
             root = home / '.local/share/pi-control/development'
-            executable = root / ('code-server-%s-linux-amd64/bin/code-server' % remote.VERSION)
+            executable = root / ('code-server-%s-linux-amd64-pi1/bin/code-server' % remote.VERSION)
             executable.parent.mkdir(parents=True)
             # A fixture IDE intentionally creates a detached, signal-ignoring
             # terminal child to exercise cleanup beyond the editor process group.

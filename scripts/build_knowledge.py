@@ -1,4 +1,4 @@
-"""Compile reviewed bilingual tutorial HTML into an offline subsection index."""
+"""Compile bilingual tutorial HTML into an offline subsection index."""
 from html.parser import HTMLParser
 from pathlib import Path
 import hashlib

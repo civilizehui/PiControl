@@ -87,16 +87,14 @@ def read_inventory():
                 missing = bool(issues) or any(not f["exists"] for f in files)
                 completion, warning = None, ''
                 if item["name"] == "hello" and section == "multi_waypoint_config" and key and not missing:
-                    # Bound to the inspected controller and trajectory, not a generic
-                    # promise that every looping trajectory can be stopped this way.
+                    # Recovery is supported only for this controller and trajectory.
                     from system_modes import capabilities
                     expected = {"type":5, "duration":.013125, "back_to_zero":True,
                                 "back_to_walk":True, "loop":True, "time_interval":.07}
                     if all(item.get(k) == v for k,v in expected.items()) and len(files) == 1:
                         digest = hashlib.sha256(Path(files[0]["path"]).read_bytes()).hexdigest()
                         if digest == "f3eddbf1bfada039fb2139bc939962336b7d5d8d90796cde6c71f18a40227141" and capabilities()["supported"]:
-                            # User keeps this native action available with an
-                            # explicit warning; completion still needs feedback.
+                            # Completion requires live feedback.
                             completion = 'hello_recover_v1'
                             warning = "使用招手后可能出现错误：结束时会从 LR 切回 AMP，已发生12/20关节输出不一致。若异常，请停止后续动作，在总览刷新状态并解除历史锁定。"
                 result.append({"id": item["name"], "name": item["name"],

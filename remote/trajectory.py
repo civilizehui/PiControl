@@ -1,4 +1,4 @@
-"""The inspected hello loop: finite duration, native recovery, feedback check."""
+"""Finite hello loop with native recovery and feedback checks."""
 import math
 import time
 from inventory import controller_state

@@ -22,51 +22,49 @@ import time
 import urllib.request
 
 VERSION = '4.146.0'
-# GitHub immutable release asset digests, retrieved 2026-11-21.
-DIGESTS = {
-    'amd64': 'cf7e82ca5fe1df664d43a43d900c3c9710f8f3403a5e8d0e18f6a12d10d7401b',
-    'arm64': '3df88f7f1feecce3583ab0109c5f6bf14f90ae3a44939b4257ccd9850ef37a6e',
-}
+# 固定编辑器安装包的SHA256。
+DIGESTS = {'amd64': 'b9c7bd448d9a2573b4df6ba62e3126b3dba3f20ede675b7b2c88aebd7a6bac03', 'arm64': 'b60888e0cc3beccf994e80420eff55aa392aa2af0dd4991a9448e4fe1af69e9d'}
 
 
 def emit(**record):
     print(json.dumps(record, ensure_ascii=False), flush=True)
 
 
-def install(root, allowed, stopped):
+def install(root, allowed, stopped, runtime_ready=None):
     arch = {'x86_64': 'amd64', 'aarch64': 'arm64'}.get(platform.machine())
     if platform.system() != 'Linux' or arch not in DIGESTS:
         raise RuntimeError('内嵌开发环境支持 Linux x86_64 / ARM64')
     name = 'code-server-%s-linux-%s' % (VERSION, arch)
-    destination = root / name
+    destination = root / (name + '-pi1')
     executable = destination / 'bin/code-server'
     if executable.is_file():
         return executable
     if not allowed:
-        raise RuntimeError('尚未安装开发环境，请勾选首次安装后重新连接（约254MB下载）')
+        raise RuntimeError('尚未安装开发环境，请勾选首次安装后重新连接')
     if shutil.disk_usage(str(root)).free < 1600 * 1024 * 1024:
         raise RuntimeError('远端可用磁盘不足1.6GB，请先释放空间')
-    emit(state='installing', message='下载并校验开发环境，首次约254MB')
+    digest = DIGESTS[arch]
+    archive = root / 'archives' / (digest + '.tar.gz')
+    if not archive.is_file():
+        if runtime_ready is None:
+            raise RuntimeError('编辑器安装包尚未上传')
+        emit(state='need_runtime', arch=arch, sha256=digest)
+        while not runtime_ready.wait(.25):
+            if stopped.is_set():
+                raise RuntimeError('开发环境安装已取消')
+    check = hashlib.sha256()
+    with archive.open('rb') as stream:
+        while True:
+            chunk = stream.read(1024 * 1024)
+            if not chunk:
+                break
+            if stopped.is_set():
+                raise RuntimeError('开发环境安装已取消')
+            check.update(chunk)
+    if check.hexdigest() != digest:
+        raise RuntimeError('开发环境 SHA256 校验失败，未安装')
+    emit(state='installing', message='正在安装远程编辑器')
     with tempfile.TemporaryDirectory(prefix='.install-', dir=str(root)) as directory:
-        archive = Path(directory) / 'package.tar.gz'
-        digest, size = hashlib.sha256(), 0
-        url = 'https://github.com/coder/code-server/releases/download/v%s/%s.tar.gz' % (VERSION, name)
-        with urllib.request.urlopen(url, timeout=20) as response, archive.open('wb') as out:
-            while True:
-                if stopped.is_set():
-                    raise RuntimeError('安装已取消')
-                chunk = response.read(256 * 1024)
-                if not chunk:
-                    break
-                size += len(chunk)
-                if size > 400 * 1024 * 1024:
-                    raise RuntimeError('下载超过预期大小')
-                digest.update(chunk)
-                out.write(chunk)
-        if digest.hexdigest() != DIGESTS[arch]:
-            raise RuntimeError('开发环境 SHA256 校验失败，未安装')
-        emit(state='installing', message='校验完成，正在解压')
-        # Verify paths/links before extraction, including Python 3.8 hosts.
         with tarfile.open(str(archive)) as bundle:
             base = Path(directory).resolve()
             for member in bundle.getmembers():
@@ -82,8 +80,9 @@ def install(root, allowed, stopped):
             else:
                 bundle.extractall(directory)
         if stopped.is_set():
-            raise RuntimeError('安装已取消')
+            raise RuntimeError('开发环境安装已取消')
         os.rename(str(Path(directory) / name), str(destination))
+    archive.unlink(missing_ok=True)
     return executable
 
 
@@ -158,10 +157,13 @@ def main():
         raise RuntimeError('无法启用开发进程回收')
     stopped = threading.Event()
     last_beat = [time.monotonic()]
+    runtime_ready = threading.Event()
 
     def lease():
         try:
             for line in sys.stdin:
+                if line.strip() == 'runtime_ready':
+                    runtime_ready.set()
                 if line.strip() == 'stop':
                     break
                 last_beat[0] = time.monotonic()
@@ -191,7 +193,7 @@ def main():
         except BlockingIOError:
             raise RuntimeError('该远端用户已有开发会话，请先在原面板停止开发环境')
         try:
-            executable = install(root, request.get('install') is True, stopped)
+            executable = install(root, request.get('install') is True, stopped, runtime_ready)
             if stopped.is_set():
                 return
             emit(state='starting', message='启动远程编辑器')

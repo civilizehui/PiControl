@@ -29,8 +29,5 @@ launcher=stage/'usr/bin/pi-control';launcher.write_text('#!/bin/sh\nexec /opt/pi
 shutil.copy2(root/'Pi Control.desktop',stage/'usr/share/applications/pi-control.desktop')
 shutil.copy2(root/'web/favicon.svg',stage/'usr/share/icons/hicolor/scalable/apps/pi-control.svg')
 shutil.copy2(root/'packaging/THIRD_PARTY_NOTICES.txt',stage/'usr/share/doc/pi-control/copyright')
-for name in (VERSION+'正式版更新报告.md', VERSION+'正式版更新报告.html', 'memory-curves.png'):
-    document=root/'docs'/('release-'+VERSION)/name
-    if document.is_file():shutil.copy2(document,stage/'usr/share/doc/pi-control'/name)
 release=root/'release';release.mkdir(exist_ok=True)
 subprocess.run(['dpkg-deb','--root-owner-group','--build',str(stage),str(release/f'pi-control_{VERSION}_amd64.deb')],check=True)

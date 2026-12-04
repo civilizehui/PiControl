@@ -100,11 +100,6 @@ def mapping_text(section,name,backup,rollback=False):
     return re.sub(pattern,lambda m:block+'\n',old,count=1,flags=re.M|re.S) if re.search(pattern,old,flags=re.M|re.S) else old+'\n'+block
 
 
-def append_notes(text):
-    for file in ('JOURNAL.md','MEMORY.md','LESSONS.md'):
-        path=core.PROJECT/file
-        with path.open('a') as out:out.write('\n- '+core.stamp()+'：'+text+'\n')
-
 
 def validate_engine(path,policy,stage):
     import tensorrt as trt
@@ -161,7 +156,6 @@ def apply(request):
     core.commit(payload,backup,expected)
     result=dict(name=name,key=core.KEY,backup=str(backup),requires_restart=True,engine_verified=True,motion_verified=False,targets=plan['targets'],context=plan['context'],stage=request['stage'],initial_walk='amp' if request.get('prefer_amp') else plan['walking']['before'])
     core.atomic_write(stage/'receipt.json',json.dumps(result,ensure_ascii=False,indent=2).encode())
-    append_notes(f'控制面板磁盘部署{name}，分配原空余键{core.KEY}，未解除已有绑定。备份{backup}；TRT加载/推理检查通过，运控未重启，实体动作未验证。记录与功能文件分开保存，后续追加记录不破坏功能回退哈希。')
     return result
 
 
@@ -170,7 +164,6 @@ def rollback(request):
     if request.get('stop_ready') is not True:raise ValueError('未确认安全停机和可靠支撑')
     progress('stopping','停止原有运控，准备回退此次部署')
     core.auto_stop();core.rollback(receipt['backup'])
-    append_notes('控制面板回退'+receipt['name']+'；功能文件哈希核对后恢复，原动作键位与文件恢复，未自动启动运控或执行动作。')
     return dict(rolled_back=True,requires_restart=True,name=receipt['name'],backup=receipt['backup'])
 
 
@@ -196,7 +189,6 @@ def restart(request):
         if len(active)==1 and 'Sim2Real started successfully' in output:break
         if time.monotonic()>=deadline:raise ValueError('启动器仍在运行，但未确认运控初始化成功，请查看重新加载日志；不会重复启动')
         time.sleep(.3)
-    append_notes('控制面板按原命令重新加载配置，PID '+str(proc.pid)+'；启动不等于动作实机验证。')
     return dict(reloaded=True,pid=proc.pid,name=plan['name'],controller_initialized=True)
 
 

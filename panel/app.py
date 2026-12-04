@@ -123,7 +123,7 @@ class App:
                         self.tasks.pop(identifier, None)
 
     def load_reference(self):
-        file = ROOT/"docs/robot139_reference_inventory.json"
+        file = ROOT/"resources/reference_inventory.json"
         if not file.exists():
             return []
         result = []

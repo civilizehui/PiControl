@@ -83,7 +83,7 @@ class TransactionTests(unittest.TestCase):
             with mock.patch.object(core,'PROJECT',project):
                 backup=project/'backups'/'test';core.commit({target:b'new'},backup,{target:core.sha(target)})
                 note.write_text(note.read_text()+'later unrelated note\n');core.rollback(backup)
-                self.assertEqual(target.read_text(),'old');self.assertIn('later unrelated note',note.read_text())
+                self.assertEqual(target.read_text(),'old');self.assertEqual(note.read_text(),'initial\nlater unrelated note\n');self.assertFalse((project/'MEMORY.md').exists())
     def test_changed_target_blocks_rollback_before_any_write(self):
         with tempfile.TemporaryDirectory() as d,mock.patch.object(core,'stopped'):
             project=Path(d);a=project/'a';b=project/'b';a.write_text('a0');b.write_text('b0')
@@ -136,12 +136,12 @@ class DeploymentRecoveryTests(unittest.TestCase):
             log=stage/'reload.log';log.write_text('Sim2Real started successfully\n')
             proc=mock.Mock(pid=100);proc.poll.return_value=None
             import subprocess
-            with mock.patch.object(remote_deployment,'stage_path',return_value=stage),mock.patch.object(remote_deployment,'configure'),mock.patch.object(remote_deployment,'append_notes'),mock.patch.object(core,'stopped'),mock.patch.object(core,'controllers',return_value=[('100','node')]),mock.patch.object(subprocess,'Popen',return_value=proc),mock.patch.object(remote_deployment.time,'monotonic',side_effect=[100,131]):
+            with mock.patch.object(remote_deployment,'stage_path',return_value=stage),mock.patch.object(remote_deployment,'configure'),mock.patch.object(core,'stopped'),mock.patch.object(core,'controllers',return_value=[('100','node')]),mock.patch.object(subprocess,'Popen',return_value=proc),mock.patch.object(remote_deployment.time,'monotonic',side_effect=[100,131]):
                 with self.assertRaisesRegex(ValueError,'未确认运控初始化成功'):remote_deployment.restart(dict(stage='a'*24,stop_ready=True))
             def started(*args,**kwargs):
                 with log.open('ab') as out:out.write(b'Sim2Real started successfully\n')
                 return proc
-            with mock.patch.object(remote_deployment,'stage_path',return_value=stage),mock.patch.object(remote_deployment,'configure'),mock.patch.object(remote_deployment,'append_notes'),mock.patch.object(core,'stopped'),mock.patch.object(core,'controllers',return_value=[('100','node')]),mock.patch.object(subprocess,'Popen',side_effect=started):
+            with mock.patch.object(remote_deployment,'stage_path',return_value=stage),mock.patch.object(remote_deployment,'configure'),mock.patch.object(core,'stopped'),mock.patch.object(core,'controllers',return_value=[('100','node')]),mock.patch.object(subprocess,'Popen',side_effect=started):
                 result=remote_deployment.restart(dict(stage='a'*24,stop_ready=True))
                 self.assertTrue(result['controller_initialized'])
     def test_running_controller_blocks_duplicate_restart(self):

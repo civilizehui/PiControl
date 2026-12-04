@@ -23,14 +23,14 @@ function renderDevelopment(){
  <div class="form-field"><label for="development-folder">远端项目目录</label><input id="development-folder" value="${esc(state.robots[0]?.sdk_path||'~')}" placeholder="/home/user/project"></div>
  <div class="form-field"><label for="development-password">SSH 密码</label><input id="development-password" type="password" autocomplete="off" placeholder="只用于本次连接"></div>
  <div class="form-field"><label for="development-key">本机私钥路径（可选）</label><input id="development-key" placeholder="留空使用密码或 SSH Agent"></div></div>
- <label class="checkbox-label"><input id="development-install" type="checkbox">首次安装远程开发环境（下载约254MB，远端需至少1.6GB可用空间）</label>
+ <label class="checkbox-label"><input id="development-install" type="checkbox">首次安装远程开发环境（通过SSH上传内置安装包，远端需至少2GB可用空间）</label>
  <p class="section-description">安装到远端当前用户目录，不需要 sudo。开发连接不启动机器人监控，也不自动执行动作；终端命令与修改的代码以 SSH 用户权限运行。</p>
  <div id="development-trust" role="alert"></div>
  <button class="primary" data-development-start ${!state.robots.length?'disabled':''}>${icon('link')}连接并打开工作区</button>
  </section>
  <section class="panel development-status"><div class="development-status-row"><div><strong id="development-phase">检查开发环境…</strong><p id="development-message" class="section-description" role="status"></p></div><button class="danger" data-development-stop hidden>停止开发环境</button></div></section>
  <details class="panel development-help" id="development-ports" hidden><summary>SSH 端口转发</summary><p>把远端本机的 TCP 服务转发到电脑的 127.0.0.1。最多8个端口，停止开发环境时一起关闭。</p><div class="development-port-form"><label for="development-port">远端端口</label><input id="development-port" type="number" min="1" max="65535" placeholder="例如 8080"><button data-development-forward>添加转发</button></div><div id="development-forwards"></div></details>
- <details class="panel development-help"><summary>功能、资源与兼容性说明</summary><p>工作区包含文件管理、搜索、多个终端、Git、运行任务、调试和扩展。Python / C++ 补全及调试需在扩展面板安装相应的兼容扩展，并在远端安装语言工具链；网页预览可在编辑器的 Simple Browser 中打开。</p><p>内核使用 code-server，扩展来自 Open VSX，也支持安装兼容的 VSIX。微软专有扩展、浏览器截获的快捷键，以及部分桌面集成功能与桌面版 VS Code 不完全一致。</p><p>首次安装需要远端联网；已有环境可离线启动，扩展下载另需联网。支持 Linux x86_64 / ARM64、Python 3.8+，还需满足 code-server 的系统库要求。</p><p>切换面板页面保留开发工作区。停止开发环境会结束该环境中的终端与任务，请先保存文件；所有面板页面关闭30分钟后自动释放，关闭本机服务立即释放。SSH 中断后远端监督进程在45秒内开始清理。扩展及已保存文件保留在远端。</p></details>`;
+ <details class="panel development-help"><summary>功能、资源与兼容性说明</summary><p>工作区包含文件管理、搜索、多个终端、Git、运行任务、调试和扩展。Python / C++ 补全及调试需在扩展面板安装相应的兼容扩展，并在远端安装语言工具链；网页预览可在编辑器的 Simple Browser 中打开。</p><p>内核使用 code-server，扩展来自 Open VSX，也支持安装兼容的 VSIX。微软专有扩展、浏览器截获的快捷键，以及部分桌面集成功能与桌面版 VS Code 不完全一致。</p><p>安装包随面板提供，安装和启动可离线进行；扩展下载需要远端联网。支持 Linux x86_64 / ARM64、Python 3.8+，还需满足 code-server 的系统库要求。</p><p>切换面板页面保留开发工作区。停止开发环境会结束该环境中的终端与任务，请先保存文件；所有面板页面关闭30分钟后自动释放，关闭本机服务立即释放。SSH 中断后远端监督进程在45秒内开始清理。扩展及已保存文件保留在远端。</p></details>`;
  developmentTrust=null;
  paintDevelopment();
  if(!developmentTimer)developmentTimer=setInterval(pollDevelopment,5000);

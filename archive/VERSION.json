@@ -1,24 +1,24 @@
 {
-  "version": "0.8.1",
+  "version": "0.8.2",
   "original_date": "2026-11-21",
-  "summary": "优化相机二进制传输、分块上传、日志写入、动作包处理和部署历史分页。",
+  "summary": "清理无关开发说明、补齐第三方许可证及库源码；编辑器改为SSH上传内置包，移除受限预装组件。",
   "source_snapshot_available": true,
-  "tag": "v0.8.1",
+  "tag": "v0.8.2",
   "artifacts": [
     {
-      "name": "PiControl-0.8.1-Source.zip",
-      "bytes": 52640725,
-      "sha256": "23be3111e6d60725c130f605e5e656a515c81fa8126b124f7edfd25ad2e7cc31"
+      "name": "PiControl-0.8.2-Source.zip",
+      "bytes": 357943232,
+      "sha256": "c9af879de914a5a185158c37199b863b17a0621b162e560bdda138e66211e57f"
     },
     {
-      "name": "PiControl-0.8.1-Windows-x64.exe",
-      "bytes": 47347103,
-      "sha256": "de7981e758b5d08115a3081e1bb86b4fdbcdb39b25c8c86e5059c714294abf41"
+      "name": "PiControl-0.8.2-Windows-x64.exe",
+      "bytes": 307997393,
+      "sha256": "c8b2af8c803d30714a7e9ecb242f223e419dbe2ad44931c3fabf9df6563f63c3"
     },
     {
-      "name": "pi-control_0.8.1_amd64.deb",
-      "bytes": 43140596,
-      "sha256": "744a8c02ae02aa58ebe643fa2fed3415064137cf4db1a0e808f1f0503a60388a"
+      "name": "pi-control_0.8.2_amd64.deb",
+      "bytes": 299662024,
+      "sha256": "aebc3da34b6fa64a131b0f1cf1b689efbc85234c55a712c3b2adcea7d93e95cd"
     }
   ]
 }

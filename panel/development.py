@@ -1,5 +1,6 @@
 """Independent SSH connection and bounded loopback forwarding for the web IDE."""
 import json
+import hashlib
 import secrets
 import select
 import shlex
@@ -14,6 +15,31 @@ import paramiko
 from .model import DATA, ROOT
 from .transport import ConfirmKey
 
+
+
+UPLOAD_SCRIPT = '''import sys,json,hashlib,tempfile,os
+from pathlib import Path
+s=sys.stdin.buffer
+h=json.loads(s.readline())
+root=Path.home()/'.local/share/pi-control/development/archives'
+root.mkdir(parents=True,exist_ok=True,mode=0o700)
+name=h['sha256']
+assert len(name)==64 and all(c in '0123456789abcdef' for c in name)
+assert 0<h['bytes']<600*1024*1024
+fd,tmp=tempfile.mkstemp(prefix='.upload-',dir=str(root))
+try:
+ d=hashlib.sha256();remaining=h['bytes']
+ with os.fdopen(fd,'wb') as out:
+  while remaining:
+   b=s.read(min(262144,remaining))
+   if not b:raise RuntimeError('incomplete upload')
+   out.write(b);d.update(b);remaining-=len(b)
+ if d.hexdigest()!=name:raise RuntimeError('checksum mismatch')
+ os.replace(tmp,str(root/(name+'.tar.gz')))
+ print('OK',flush=True)
+finally:
+ if os.path.exists(tmp):os.unlink(tmp)
+'''
 
 class Tunnel(socketserver.ThreadingTCPServer):
     daemon_threads = True
@@ -166,6 +192,10 @@ class DevelopmentSession:
                     except (ValueError, UnicodeError):
                         raise RuntimeError('远端需要可运行的 Python 3.8+：' + line.decode('utf-8', 'replace')[:500])
                     phase = record.get('state')
+                    if phase == 'need_runtime':
+                        self.upload_runtime(record)
+                        channel.sendall(b'runtime_ready\n')
+                        continue
                     if phase == 'error':
                         raise RuntimeError(record.get('message', '远程开发环境出错'))
                     if phase == 'ready':
@@ -189,6 +219,41 @@ class DevelopmentSession:
                 self.update('error', str(exc).replace(self.password, '[redacted]'))
         finally:
             self.close(preserve_error=True)
+
+    def upload_runtime(self, record):
+        arch = record.get('arch')
+        manifest = json.loads((ROOT/'editor_runtime/manifest.json').read_text())
+        if arch not in ('amd64', 'arm64') or arch not in manifest:
+            raise RuntimeError('不支持的远端编辑器架构')
+        item = manifest[arch]
+        if record.get('sha256') != item['sha256']:
+            raise RuntimeError('编辑器安装版本不匹配')
+        path = ROOT/'editor_runtime'/item['file']
+        digest = hashlib.sha256()
+        with path.open('rb') as stream:
+            for chunk in iter(lambda: stream.read(1024*1024), b''):
+                digest.update(chunk)
+        if digest.hexdigest() != item['sha256'] or path.stat().st_size != item['bytes']:
+            raise RuntimeError('本机编辑器安装包损坏，请重新安装面板')
+        self.update('installing', '正在上传远程编辑器')
+
+        transfer = self.client.get_transport().open_session(timeout=10)
+        try:
+            transfer.settimeout(30)
+            transfer.set_combine_stderr(True)
+            transfer.exec_command('python3 -u -c '+shlex.quote(UPLOAD_SCRIPT))
+            transfer.sendall((json.dumps(item)+'\n').encode())
+            with path.open('rb') as stream:
+                while chunk := stream.read(262144):
+                    if self.closed.is_set():
+                        raise RuntimeError('开发连接已取消')
+                    transfer.sendall(chunk)
+            transfer.shutdown_write()
+            response = transfer.makefile('rb').read(4096)
+            if response.strip() != b'OK' or transfer.recv_exit_status() != 0:
+                raise RuntimeError('编辑器上传失败：'+response.decode('utf-8','replace')[:1000])
+        finally:
+            transfer.close()
 
     def lease(self):
         while not self.closed.wait(10):

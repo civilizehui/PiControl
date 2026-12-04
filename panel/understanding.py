@@ -1,7 +1,6 @@
 """Product-specific intent resolution; no telemetry or robot side effects.
 
-Rules match combinations of concepts, not whole evaluation questions. High-confidence
-routes select reviewed evidence. Ambiguous/unmatched questions remain model-assisted.
+Rules match combinations of concepts. Ambiguous questions use model-assisted retrieval.
 """
 import re
 import unicodedata

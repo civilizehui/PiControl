@@ -93,7 +93,8 @@ class LocalSSH:
             def check_channel_exec_request(self, channel, command):
                 args = shlex.split(command.decode())
                 source = (Path(__file__).resolve().parents[1] / 'remote/development.py').read_text()
-                if args[:3] != ['python3', '-u', '-c'] or len(args) != 4 or args[3] != source:
+                from panel.development import UPLOAD_SCRIPT
+                if args[:3] != ['python3', '-u', '-c'] or len(args) != 4 or args[3] not in (source, UPLOAD_SCRIPT):
                     return False
                 def execute():
                     env = dict(os.environ, HOME=str(fixture.home), XDG_DATA_HOME=str(fixture.home / '.local/share'),
@@ -155,7 +156,7 @@ class LocalSSH:
 def prepare_home(home, ide):
     root = Path(home) / '.local/share/pi-control/development'
     root.mkdir(parents=True)
-    (root / 'code-server-4.146.0-linux-amd64').symlink_to(Path(ide).resolve())
+    (root / 'code-server-4.146.0-linux-amd64-pi1').symlink_to(Path(ide).resolve())
     workspace = Path(home) / 'demo-project'
     workspace.mkdir()
     (workspace / 'hello.py').write_text('print("Hello from Pi Control")\n')
@@ -167,6 +168,7 @@ def prepare_home(home, ide):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--ide', required=True)
+    parser.add_argument('--fresh', action='store_true')
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix='pi-development-preview-') as home:
         os.environ['PI_PANEL_DATA_DIR'] = str(Path(home) / 'panel-data')
@@ -175,6 +177,8 @@ def main():
         from panel.transport import fingerprint
         from server import PanelHTTPServer, Handler
         workspace = prepare_home(home, args.ide)
+        if args.fresh:
+            (Path(home)/'.local/share/pi-control/development/code-server-4.146.0-linux-amd64-pi1').unlink()
         ssh = LocalSSH(home)
         app = App(Store(os.environ['PI_PANEL_DATA_DIR']))
         app.store.robots = [validate_robot(dict(id='local-dev', host='127.0.0.1', port=ssh.port,
