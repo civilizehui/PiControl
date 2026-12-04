@@ -1,19 +1,19 @@
 {
-  "version": "0.6.1",
+  "version": "0.6.2",
   "original_date": "2026-11-12",
-  "summary": "动作键位分配、修改与释放；在线设备筛选、速度档位命名和字号调整。",
+  "summary": "动作收藏与最近使用、批量改键、交换、清空和撤销；手柄示意图与字号调整。",
   "source_snapshot_available": false,
-  "tag": "v0.6.1",
+  "tag": "v0.6.2",
   "artifacts": [
     {
-      "name": "PiControl-0.6.1-Windows-x64.exe",
-      "bytes": 15531692,
-      "sha256": "b8b4d669770c9459d7dd286b1b9674a07a315994055104eb0a9b94f8cb9a03e8"
+      "name": "PiControl-0.6.2-Windows-x64.exe",
+      "bytes": 16069865,
+      "sha256": "1edea7e59a2b53264d44b2b4841ac4a9d2bc62d1ab7545c6145f4216a31eb42b"
     },
     {
-      "name": "pi-control_0.6.1_amd64.deb",
-      "bytes": 19550646,
-      "sha256": "e0fe76290f20af23e8c294bc44a1d6bd2285465888d62a0492700a46e05b0be9"
+      "name": "pi-control_0.6.2_amd64.deb",
+      "bytes": 20072418,
+      "sha256": "02fd33b9fe85345394108ad8cf5d110a656d7d1702994bdc625e09a7d88d0d4f"
     }
   ]
 }
