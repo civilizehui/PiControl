@@ -16,7 +16,7 @@ from panel.transport import Session
 
 
 def ready_status():
-    return {"fresh": True, "ssh": True, "status": {"fsm": 5, "agent_alive": True,
+    return {"fresh": True, "ssh": True, "status": {"fsm": 5, "pose": "stand", "agent_alive": True,
         "control": {"owner": "agent"}, "telemetry": {
             "fsm": {"age": .1, "value": 5}, "battery": {"age": .1, "value": 95},
             "voltage": {"age": .1, "value": 24.4}, "bms": {"age": .1, "value": {"board_c": 32, "cell_c": 26}},
@@ -110,6 +110,32 @@ class AppTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.app.run_sequence(["robot139"], [{"kind":"stand"}], False)
 
+    def test_gamepad_reserved_robot_rejects_program_before_any_rpc(self):
+        self.app.store.robots[0]["gamepad_only"] = True
+        session = mock.Mock()
+        self.app.sessions["robot139"] = session
+        with self.assertRaisesRegex(ValueError, "保留手柄"):
+            self.app.operation("robot139", "mode", owner="agent")
+        session.rpc.assert_not_called()
+        with mock.patch("panel.app.threading.Thread") as thread, self.assertRaisesRegex(ValueError, "保留手柄"):
+            self.app.run_sequence(["robot139"], [{"kind":"stand"}], True)
+        thread.assert_not_called()
+        session.status.assert_not_called()
+
+    def test_reservation_allows_gamepad_and_music(self):
+        self.app.store.robots[0]["gamepad_only"] = True
+        session = mock.Mock()
+        session.rpc.return_value = {"graph":{"live":[{"name":"/joy_node"}]}}
+        self.app.sessions["robot139"] = session
+        self.app.operation("robot139", "mode", owner="gamepad")
+        self.app.operation("robot139", "audio", audio={"action":"stop"})
+        self.assertEqual(session.rpc.call_count, 2)
+
+    def test_stable_unknown_pose_cannot_start_standing(self):
+        status = ready_status()
+        status["status"]["pose"] = "unknown"
+        self.assertTrue(any("初始蹲姿" in reason for reason in motion_reasons(status, [], [{"kind":"stand"}])))
+
     def test_resume_reads_task_without_launching_another_worker(self):
         session = mock.MagicMock()
         record = json.dumps({"event":"task_completed"}).encode()+b"\n"
@@ -157,10 +183,14 @@ class AgentProtocolTests(unittest.TestCase):
         bridge.receive = mock.Mock(return_value={"mission_id":"test-mission","seq":1,"state":"started"})
         telemetry = mock.Mock()
         telemetry.snapshot.return_value = {"input_neutral":(100.4, True)}
-        with mock.patch.object(worker, "event"), mock.patch.object(worker.time, "monotonic", side_effect=[100,100.1,100.5]):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), mock.patch.object(worker.time, "monotonic", side_effect=[100,100,100.1,100.5,100.5]):
             since = bridge.trigger(telemetry, combo="LT+RT+START")
         self.assertEqual(since, 100)
         bridge.send.assert_called_once()
+        records = [json.loads(line) for line in output.getvalue().splitlines()]
+        self.assertEqual([r["event"] for r in records], ["input_sent", "input_released"])
+        self.assertEqual(records[0]["kind"], "combo")
 
     def test_active_plan_prefix_is_immutable_but_pending_steps_can_be_inserted(self):
         remote = Path(__file__).resolve().parents[1]/"remote"

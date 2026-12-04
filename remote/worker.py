@@ -17,8 +17,8 @@ import control_core as core
 from inventory import read_inventory, controller_state
 
 
-def event(kind, **values):
-    print(json.dumps(dict(event=kind, time=time.time(), mono=time.monotonic(), **values),
+def event(event_name, **values):
+    print(json.dumps(dict(event=event_name, time=time.time(), mono=time.monotonic(), **values),
                      ensure_ascii=False), flush=True)
 
 

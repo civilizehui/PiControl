@@ -16,7 +16,7 @@ from panel.transport import HostKeyRequired
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PiPanel/0.1"
+    server_version = "PiPanel/0.2"
 
     def log_message(self, fmt, *args):
         pass
@@ -45,7 +45,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/state":
             return self.reply(self.server.app.state())
         if path == "/api/bootstrap":
-            return self.reply({"csrf": self.server.csrf, "version": "0.1.0"})
+            return self.reply({"csrf": self.server.csrf, "version": "0.2.0"})
         file = ROOT/"web"/("index.html" if path == "/" else unquote(path).lstrip("/"))
         if not file.resolve().is_relative_to((ROOT/"web").resolve()) or not file.is_file():
             return self.reply({"error": "页面不存在"}, 404)

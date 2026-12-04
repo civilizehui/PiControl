@@ -47,6 +47,8 @@ def read_inventory():
                 for item in sec.get(field, []) or []:
                     bindings[item["name"]] = item
     result = []
+    native_trt = Path("/etc/nv_tegra_release").exists()
+    policy_root = Path(params.get("policy_path", str(root / "policy")))
     for filename in ("base_policy.yaml", "base_waypoint.yaml"):
         file = action_path / filename
         if not file.is_file():
@@ -61,22 +63,37 @@ def read_inventory():
                 key = str(bound.get("key") or "").strip().upper()
                 if key in ("NULL", "NONE"):
                     key = ""
-                files = []
+                files, issues = [], []
                 for part in [item] + list(item.get("waypoint_config", []) or []):
                     if part.get("path"):
                         path = (config_path if filename == "base_policy.yaml" else root) / part["path"]
-                        files.append({"path": str(path), "exists": path.is_file()})
-                missing = any(not f["exists"] for f in files)
+                        files.append({"path": str(path), "exists": path.is_file(), "role": "config" if filename == "base_policy.yaml" else "trajectory"})
+                        if filename == "base_policy.yaml" and path.is_file():
+                            try:
+                                policy = yaml.safe_load(path.read_text())
+                                if not isinstance(policy, dict) or not policy.get("policy_name"):
+                                    raise ValueError("缺少 policy_name")
+                                model = policy_root / policy["policy_name"]
+                                if native_trt and model.suffix == ".rknn":
+                                    model = model.with_suffix(".trt")
+                                files.append({"path": str(model), "exists": model.is_file(), "role": "model"})
+                                if policy.get("future_file_name"):
+                                    future = config_path / "future" / policy["future_file_name"]
+                                    files.append({"path": str(future), "exists": future.is_file(), "role": "reference"})
+                            except (OSError, ValueError, yaml.YAMLError) as exc:
+                                issues.append("策略配置无法解析："+str(exc))
+                missing = bool(issues) or any(not f["exists"] for f in files)
                 result.append({"id": item["name"], "name": item["name"],
                     "label": bound.get("remark") or item.get("remark") or item["name"],
                     "kind": "policy" if section == "policy_change_config" else "trajectory",
                     "combo": key, "bound": bool(key), "files": files,
-                    "missing": missing, "loop": bool(item.get("loop", False)),
+                    "missing": missing, "issues": issues, "loop": bool(item.get("loop", False)),
                     "verified": False, "loaded": None,
                     "sequence_supported": section == "policy_change_config" and bool(key) and not missing})
     return {"actions": result, "action_path": str(action_path), "config_path": str(config_path),
             "production_type": production,
-            "config_hash": hashlib.sha256(custom.read_bytes()).hexdigest() if custom.is_file() else None}
+            "scope": "disk_files_at_runtime_paths", "engine": "TensorRT" if native_trt else "configured",
+            "config_hash": hashlib.sha256(json.dumps(result, sort_keys=True, ensure_ascii=False).encode()).hexdigest()}
 
 
 def controller_state():

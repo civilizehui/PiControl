@@ -127,7 +127,10 @@ def main():
         pose = "unknown"
         if all(k in knees for k in ("L_calf", "R_calf")):
             a = [abs(knees[k][0]) for k in ("L_calf", "R_calf")]
-            pose = "stand" if max(a) <= 1 else "crouch" if min(a) >= 1.5 else "transition"
+            if any(abs(knees[k][1]) > .15 for k in ("L_calf", "R_calf")):
+                pose = "transition"
+            else:
+                pose = "stand" if max(a) <= 1 else "crouch" if min(a) >= 1.5 else "unknown"
         print(json.dumps({"type": "status", "time": time.time(), "fsm": fsm,
                           "fsm_name": FSM.get(fsm, "UNKNOWN"), "telemetry": snapshot,
                           "control": cached_graph, "controller": ctrl, "pose": pose,

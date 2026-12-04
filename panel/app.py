@@ -44,6 +44,9 @@ def motion_reasons(status, actions, steps):
     joints = values.get("joints", {}).get("value", {})
     if any(k not in joints or not all(isinstance(v, (int, float)) and math.isfinite(v) for v in joints[k]) for k in ("L_calf", "R_calf")):
         reasons.append("膝关节反馈缺失或无效")
+    first_motion = next((s for s in steps if s["kind"] != "wait"), None)
+    if first_motion and first_motion["kind"] == "stand" and live.get("pose") not in ("stand", "crouch"):
+        reasons.append("站立前未确认初始蹲姿，请核对现场与关节反馈")
     lookup = {a["id"]: a for a in actions}
     for step in steps:
         if step["kind"] != "action":
@@ -122,7 +125,7 @@ class App:
             actions = ((connection.get("metadata") or {}).get("inventory") or {}).get("actions", [])
             robots.append(dict(profile, connection=connection, action_count=len(actions)))
         return {"robots": robots, "sequences": self.store.sequences, "tasks": tasks[-50:], "logs": logs,
-                "reference_actions": self.reference, "reference_date": "2026-10-14", "version": "0.1.0"}
+                "reference_actions": self.reference, "reference_date": "2026-10-14", "version": "0.2.0"}
 
     def connect(self, identifier, values):
         profile = self.store.get_robot(identifier)
@@ -156,6 +159,9 @@ class App:
             return [t for t in self.tasks.values() if t["robot"] == robot and t["state"] not in TERMINAL]
 
     def operation(self, identifier, op, **values):
+        profile = self.store.get_robot(identifier)
+        if op == "mode" and values.get("owner") != "gamepad" and profile.get("gamepad_only"):
+            raise ValueError("该机已设置保留手柄输入，请先在机器人设置中解除限制")
         session = self.get_session(identifier)
         if op == "mode" and self.active_tasks(identifier):
             raise ValueError("先停止该机后续步骤，再切换控制来源")
@@ -187,6 +193,9 @@ class App:
         with self.lock:
             blockers = {}
             for identifier in targets:
+                if self.store.get_robot(identifier).get("gamepad_only"):
+                    blockers[identifier] = ["该机已设置保留手柄输入，不允许程序运动"]
+                    continue
                 session = self.get_session(identifier)
                 status = session.status()
                 actions = ((status.get("metadata") or {}).get("inventory") or {}).get("actions", [])

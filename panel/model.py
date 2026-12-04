@@ -36,6 +36,7 @@ def validate_robot(value):
             "name": str(value.get("name") or host).strip()[:80], "host": host, "port": port,
             "username": user, "robot_id": robot_id, "agent_port": agent_port,
             "sdk_path": str(value.get("sdk_path") or "/home/nvidia/sim2real_master-feature-master_and_slave"),
+            "gamepad_only": value.get("gamepad_only") is True,
             "legacy_temperature": bool(value.get("legacy_temperature", True))}
 
 
@@ -87,7 +88,7 @@ class Store:
         self.lock = threading.RLock()
         file = self.directory/"robots.json"
         self.robots = json.loads(file.read_text()) if file.exists() else [validate_robot({
-            "id": "robot139", "name": "Pi Plus · 139 号", "host": "192.168.1.139", "robot_id": "robot_139"})]
+            "id": "robot139", "name": "Pi Plus · 139 号", "host": "192.168.1.139", "robot_id": "robot_139", "gamepad_only": True})]
         file = self.directory/"sequences.json"
         self.sequences = json.loads(file.read_text()) if file.exists() else [{"id": "stand_wait_crouch", "name": "站立 · 等待三秒 · 蹲下",
             "steps": [{"id": "initial_stand", "kind": "stand"}, {"id": "wait_3", "kind": "wait", "seconds": 3}, {"id": "final_crouch", "kind": "crouch"}]}]
