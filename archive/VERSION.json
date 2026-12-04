@@ -1,19 +1,19 @@
 {
-  "version": "0.6.6",
+  "version": "0.6.7",
   "original_date": "2026-11-12",
-  "summary": "新增Qwen3.5-0.8B本地离线操作助手，中英文问答与图文来源。",
+  "summary": "扩充机器人基础知识，改进检索、追问、主题切换和含糊问题处理。",
   "source_snapshot_available": false,
-  "tag": "v0.6.6",
+  "tag": "v0.6.7",
   "artifacts": [
     {
-      "name": "PiControl-0.6.6-Windows-x64.exe",
-      "bytes": 47209784,
-      "sha256": "1e7268449405630831c9df7c81795902257ee0a6028d689a4c21564e6abe0ea8"
+      "name": "PiControl-0.6.7-Windows-x64.exe",
+      "bytes": 47104616,
+      "sha256": "21fce18bf3157e3948ad23e5dc7c1eb2cc3b3ec78512daa56d5a29fde7a624a1"
     },
     {
-      "name": "pi-control_0.6.6_amd64.deb",
-      "bytes": 42864904,
-      "sha256": "2edad28c2620dfdc7cf50e13d64b3e0b3744ae729da1a776e3827e28252030b0"
+      "name": "pi-control_0.6.7_amd64.deb",
+      "bytes": 42799064,
+      "sha256": "0a479b6c8b44eb68270181b25a603b4a3f0437d4dc20357953ed95c5dfae6c60"
     }
   ]
 }
