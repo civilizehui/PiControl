@@ -1,19 +1,19 @@
 {
-  "version": "0.6.3",
+  "version": "0.6.4",
   "original_date": "2026-11-12",
-  "summary": "字体在0.6.2基础上缩小5%，清理操作教程中的迁移和开发过程说明。",
+  "summary": "相机分辨率/帧率独立选择、实际帧率显示，增加键盘启用状态提示。",
   "source_snapshot_available": false,
-  "tag": "v0.6.3",
+  "tag": "v0.6.4",
   "artifacts": [
     {
-      "name": "PiControl-0.6.3-Windows-x64.exe",
-      "bytes": 16064707,
-      "sha256": "a2635303ee185959015928a19d6b08f14e9a81d269f619e2cc861748666f78ce"
+      "name": "PiControl-0.6.4-Windows-x64.exe",
+      "bytes": 16179172,
+      "sha256": "24dfc80e355b094a49313dd634dd4ea9a88f65a53c2fb21efc62b62a0d2efb55"
     },
     {
-      "name": "pi-control_0.6.3_amd64.deb",
-      "bytes": 20068968,
-      "sha256": "a847711196f992217e2dae0171b134499bf14c93677d7e75b3d7218b67108c92"
+      "name": "pi-control_0.6.4_amd64.deb",
+      "bytes": 20174536,
+      "sha256": "9363e31fcc65bc066d638a31b8b1e0e1a5d5e055800c315b9f9c63c9b70df568"
     }
   ]
 }
