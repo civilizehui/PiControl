@@ -1,14 +1,14 @@
 {
-  "version": "0.2",
-  "original_date": "2026-10-21",
-  "summary": "完善保留手柄输入、动作依赖及任务时间线，补充站蹲和音乐控制验证。",
+  "version": "0.3",
+  "original_date": "2026-10-22",
+  "summary": "系统模式切换、定时招手、多机动作与音乐、MP3/M4A转码。",
   "source_snapshot_available": true,
-  "tag": "v0.2",
+  "tag": "v0.3",
   "artifacts": [
     {
-      "name": "Pi_Control_v0.2_source.zip",
-      "bytes": 478054,
-      "sha256": "4ebc2de6df22cb48c90aa3edb09e0271d769b2b8ffc7bbeab040e2d4c1160535"
+      "name": "Pi_Control_v0.3_source.zip",
+      "bytes": 1082561,
+      "sha256": "e4bbad7c88acb623409afe95c00b32742ecc4d7fee930afd6375bf3760489d48"
     }
   ]
 }

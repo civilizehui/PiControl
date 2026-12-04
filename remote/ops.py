@@ -14,6 +14,12 @@ def main():
         result = read_inventory()
     elif op == "music-list":
         result = music_files((agent_config() or {}).get("config"))
+    elif op == "system-mode":
+        from system_modes import execute
+        result = execute(request)
+    elif op == "reconcile-wave":
+        from trajectory import reconcile
+        result = reconcile(request["directory"])
     elif op == "edit-plan":
         directory = Path(request["directory"]).resolve()
         if directory.parent != Path("/tmp/pi_control_panel_jobs"):

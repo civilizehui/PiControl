@@ -40,6 +40,14 @@ class HttpTests(unittest.TestCase):
                 urlopen(Request(self.url+"/api/bootstrap",headers=headers))
             self.assertEqual(error.exception.code,403)
 
+    def test_live_route_and_invalid_cursor(self):
+        with urlopen(self.url+'/api/live?logs_after=0') as response:
+            state=json.load(response)
+        self.assertIn('log_cursor',state)
+        self.assertNotIn('reference_actions',state)
+        with self.assertRaises(HTTPError) as error:urlopen(self.url+'/api/live?logs_after=bad')
+        self.assertEqual(error.exception.code,400)
+
     def test_saved_sequence_and_offline_execution_guard(self):
         body={"id":"test-only-sequence","name":"测试序列","steps":[{"id":"a","kind":"stand"},{"id":"b","kind":"crouch"}]}
         req=Request(self.url+"/api/sequences/save",data=json.dumps(body).encode(),headers={"Content-Type":"application/json","X-Pi-Token":self.server.csrf})

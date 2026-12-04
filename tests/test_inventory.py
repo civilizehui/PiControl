@@ -14,6 +14,39 @@ spec.loader.exec_module(inventory)
 
 
 class InventoryTests(unittest.TestCase):
+    def test_paplay_list_excludes_unconverted_and_partial_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for name in ('ready.wav','source.mp3','source.m4a','.pi-upload-x.part'):
+                (Path(directory)/name).touch()
+            music=inventory.music_files({'audio':{'enabled':True,'allowed_dir':directory,'player':'paplay'}})
+            self.assertEqual([f['name'] for f in music['files']],['ready.wav'])
+
+    def test_log_tail_tracks_append_partial_line_and_rotation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'test.log';path.write_bytes(b'one\npar')
+            reader=inventory.TailReader(path)
+            self.assertEqual(reader.lines(),['one'])
+            count=reader.bytes_read
+            self.assertEqual(reader.lines(),[])
+            self.assertEqual(reader.bytes_read,count)
+            with path.open('ab') as f:f.write(b'tial\n')
+            self.assertEqual(reader.lines(),['partial'])
+            replacement=Path(directory)/'next';replacement.write_text('new\n');replacement.replace(path)
+            self.assertEqual(reader.lines(),['new'])
+            path.unlink();self.assertEqual(reader.lines(),[])
+
+    def test_controller_state_is_retained_and_resets_with_new_log(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'rosout.log';path.write_text('1 INFO STANDING trajectory finished, switch to STANDBY\n')
+            reader=inventory.TailReader(path)
+            with mock.patch.object(inventory,'_controller_tail',reader),mock.patch.object(inventory,'_controller_generation',-1):
+                self.assertEqual(inventory.controller_state()['name'],'standby')
+                read=reader.bytes_read
+                self.assertEqual(inventory.controller_state()['name'],'standby')
+                self.assertEqual(reader.bytes_read,read)
+                path.write_text('2 INFO boot\n')
+                self.assertIsNone(inventory.controller_state()['name'])
+
     def test_missing_nested_reference_blocks_action_and_changes_digest(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

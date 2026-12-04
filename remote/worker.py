@@ -64,7 +64,7 @@ class PanelTelemetry(core.Telemetry):
 
 
 class PanelBridge(core.Bridge):
-    def trigger(self, telemetry, kind="combo", **values):
+    def trigger(self, telemetry, kind="combo", hold=.30, **values):
         """Started is addressed directly; finished in old agents may go to a monitor.
 
         Verify the actual released input instead of relying on that misroutable ack.
@@ -73,7 +73,7 @@ class PanelBridge(core.Bridge):
         self.seq += 1
         sent = time.monotonic()
         message = dict(v=1, type="command", robot_ids=[self.robot_id], mission_id=self.mission,
-                       seq=self.seq, kind=kind, hold=.30, ttl_seconds=2.0, **values)
+                       seq=self.seq, kind=kind, hold=hold, ttl_seconds=2.0, **values)
         self.send(message)
         event("input_sent", seq=self.seq, kind=kind, combo=values.get("combo"), action=values.get("action"))
         started = False
@@ -105,12 +105,13 @@ class Worker:
         self.agent_log = Path.home() / "fleet_agent/autostart.log"
         self.agent_offset = self.agent_log.stat().st_size if self.agent_log.exists() else 0
         self.unverified = False
+        self.pending_motion = False
 
     def cancelled(self):
         return (self.directory / "cancel").exists()
 
-    def guard(self):
-        if self.cancelled():
+    def guard(self, ignore_cancel=False):
+        if not ignore_cancel and self.cancelled():
             raise RuntimeError("队列已停止；当前整机动作由原厂控制器处理")
         blockers = core.motion_blockers(self.telemetry.snapshot(), time.monotonic())
         if blockers:
@@ -193,9 +194,19 @@ class Worker:
             action = actions.get(step["action"])
             if not action or not action["bound"] or action["missing"]:
                 raise RuntimeError("动作不存在、未绑定、文件缺失或没有确认的串联完成入口")
+            if action.get("loop") and not action.get("completion"):
+                raise RuntimeError("此循环动作尚无核对过的结束方式，未触发")
+            if action["kind"] == "trajectory" and action.get("completion") == "hello_recover_v1":
+                from trajectory import wave
+                wave(self, step, event)
+                return
             if action["kind"] == "trajectory" and len(self.plan["steps"]) != 1:
                 raise RuntimeError("该轨迹没有确认的完成反馈，只支持单独发送")
-            self.ready()
+            if action["kind"] == "trajectory":
+                if controller_state().get("name") != "standby":
+                    raise RuntimeError("轨迹动作需要先站立并进入待机状态")
+            else:
+                self.ready()
             since = self.bridge.trigger(self.telemetry, kind="action", action=step["action"])
             if action["kind"] == "trajectory":
                 self.unverified = True
@@ -236,7 +247,7 @@ def main():
     try:
         worker.run()
     except Exception as exc:
-        event("task_cancelled" if worker.cancelled() else "task_failed", reason=str(exc), index=worker.index)
+        event("task_motion_pending" if worker.pending_motion else "task_cancelled" if worker.cancelled() else "task_failed", reason=str(exc), index=worker.index)
         # Agent short inputs expire automatically. Do not send its global `stop`,
         # which would also stop unrelated music or another client's current input.
         sys.exit(1)

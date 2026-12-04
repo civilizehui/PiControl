@@ -70,6 +70,17 @@ class ValidationTests(unittest.TestCase):
                        {"id":"x","bound":True,"missing":False,"kind":"trajectory"}):
             self.assertTrue(motion_reasons(ready_status(), [action], [{"kind":"action","action":"x"},{"kind":"wait","seconds":3}]))
 
+    def test_unbounded_loops_are_rejected_but_verified_wave_can_chain(self):
+        action={"id":"x","bound":True,"missing":False,"kind":"policy","loop":True}
+        self.assertTrue(motion_reasons(ready_status(),[action],[{"kind":"action","action":"x"}]))
+        action.update(kind="trajectory",completion="hello_recover_v1")
+        self.assertEqual(motion_reasons(ready_status(),[action],[{"kind":"action","action":"x"},{"kind":"crouch"}]),[])
+
+    def test_wave_duration_must_be_finite_and_bounded(self):
+        for duration in (0,2,31,float('nan'),float('inf')):
+            with self.subTest(duration=duration),self.assertRaises(ValueError):
+                validate_steps([{'kind':'action','action':'hello','duration':duration}])
+
 
 class AppTests(unittest.TestCase):
     def setUp(self):
@@ -131,10 +142,62 @@ class AppTests(unittest.TestCase):
         self.app.operation("robot139", "audio", audio={"action":"stop"})
         self.assertEqual(session.rpc.call_count, 2)
 
+    def test_input_change_reserves_robot_until_rpc_finishes_and_releases_on_error(self):
+        self.app.store.robots[0]['gamepad_only']=False
+        session=mock.Mock();self.app.sessions['robot139']=session
+        def changing(*args,**kwargs):
+            self.assertIn('robot139',self.app.control_operations)
+            with self.assertRaisesRegex(ValueError,'切换中'):
+                self.app.run_sequence(['robot139'],[{'kind':'wait','seconds':1}],True)
+            raise RuntimeError('connection lost')
+        session.rpc.side_effect=changing
+        with self.assertRaisesRegex(RuntimeError,'connection lost'):
+            self.app.operation('robot139','mode',owner='agent')
+        self.assertNotIn('robot139',self.app.control_operations)
+
+    def test_unknown_launch_cannot_be_resolved_as_a_loop(self):
+        self.app.tasks['t']={'id':'t','state':'unknown','events':[]}
+        with self.assertRaises(ValueError):self.app.reconcile_task('t')
+
     def test_stable_unknown_pose_cannot_start_standing(self):
         status = ready_status()
         status["status"]["pose"] = "unknown"
         self.assertTrue(any("初始蹲姿" in reason for reason in motion_reasons(status, [], [{"kind":"stand"}])))
+
+    def test_uncertain_launch_is_not_reported_as_safe_to_retry(self):
+        session=mock.MagicMock()
+        session.profile={'robot_id':'robot_139','agent_port':48900}
+        session.remote_base='/tmp/test-worker'
+        session.client.exec_command.side_effect=TimeoutError('delivery status unknown')
+        self.app.sessions['robot139']=session
+        task={'id':'ambiguous-launch','robot':'robot139','directory':'/tmp/pi_control_panel_jobs/test','state':'starting','steps':[{'id':'w','kind':'wait','seconds':1}], 'events':[]}
+        self.app.tasks[task['id']]=task
+        self.app.follow_task(task)
+        self.assertTrue(task['launch_attempted'])
+        self.assertEqual(task['state'],'unknown')
+        session.client.exec_command.assert_called_once()
+
+    def test_mode_change_rejects_gamepad_reserved_stale_intent_and_missing_support(self):
+        with self.assertRaisesRegex(ValueError,'保留手柄'):
+            self.app.change_system_mode('robot139',{'target':'teach','supported_site':True})
+        self.app.store.robots[0]['gamepad_only']=False
+        with self.assertRaisesRegex(ValueError,'可靠支撑'):
+            self.app.change_system_mode('robot139',{'target':'teach'})
+        session=mock.Mock();self.app.sessions['robot139']=session
+        session.require_fresh.return_value={'fsm':8,'control':{'owner':'agent'}}
+        session.status.return_value={'metadata':{'system_modes':{'supported':True}}}
+        with self.assertRaisesRegex(ValueError,'模式已变化'):
+            self.app.change_system_mode('robot139',{'target':'teach','supported_site':True,'expected_fsm':5})
+        session.rpc.assert_not_called()
+
+    def test_live_payload_omits_large_static_data_and_filters_log_cursor(self):
+        self.app.log('info','one');self.app.log('info','two')
+        full=self.app.state();delta=self.app.state(light=True,logs_after=1)
+        self.assertEqual([l['text'] for l in delta['logs']],['two'])
+        self.assertNotIn('reference_actions',delta)
+        self.assertNotIn('sequences',delta)
+        self.assertEqual(delta['boot_id'],full['boot_id'])
+        self.assertLess(len(json.dumps(delta)),len(json.dumps(full)))
 
     def test_resume_reads_task_without_launching_another_worker(self):
         session = mock.MagicMock()

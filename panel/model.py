@@ -69,6 +69,10 @@ def validate_steps(steps):
             if not math.isfinite(timeout) or not 5 <= timeout <= 900:
                 raise ValueError("动作等待上限范围为 5–900 秒")
             item.update(action=name, timeout=timeout)
+            duration = float(step.get("duration", 5))
+            if not math.isfinite(duration) or not 3 <= duration <= 30:
+                raise ValueError("招手持续时间范围为 3–30 秒")
+            item["duration"] = duration
         result.append(item)
     return result
 

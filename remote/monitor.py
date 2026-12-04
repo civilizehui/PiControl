@@ -15,6 +15,7 @@ from sensor_msgs.msg import Imu, JointState
 from std_msgs.msg import Int32, UInt8, Float32
 from rosgraph_msgs.msg import Log
 from inventory import agent_config, controller_state, read_inventory, music_files, audio_status
+from system_modes import capabilities
 
 FSM = {0: "INIT", 1: "ERROR", 2: "CANDIDATE_DEFAULT", 3: "CANDIDATE_CUSTOM", 4: "CANDIDATE_REMOTE",
        5: "EXEC_DEFAULT", 6: "EXEC_CUSTOM", 7: "EXEC_REMOTE", 8: "PROTECTION_SHUTDOWN",
@@ -89,9 +90,9 @@ def main():
     log_counter = [0]
     last_log = [None, 0]
     def log(msg):
-        if msg.name in ("/sim2real_master_node", "/humanoid_driver") and (msg.level >= 4 or any(x in msg.msg.lower() for x in ("switch to", "completed", "protection", "finished"))):
+        if msg.name in ("/sim2real_master_node", "/humanoid_driver") and (msg.level >= 4 or any(x in msg.msg.lower() for x in ("switch to", "completed", "protection", "finished", "hello action", "switched back to", "executing upperbody"))):
             now = time.monotonic()
-            if msg.msg == last_log[0] and now - last_log[1] < 10:
+            if msg.msg == last_log[0] and now - last_log[1] < 60:
                 return
             last_log[:] = [msg.msg, now]
             with lock:
@@ -105,9 +106,9 @@ def main():
     metadata = {"type": "metadata", "machine_id": Path("/etc/machine-id").read_text().strip(),
                 "inventory": read_inventory(), "agent": {k: v for k, v in (agent or {}).items() if k != "config"},
                 "robot_id": ((agent or {}).get("config", {}).get("robot", {}) or {}).get("id"),
-                "music": music_files((agent or {}).get("config"))}
+                "music": music_files((agent or {}).get("config")), "system_modes": capabilities()}
     print(json.dumps(metadata, ensure_ascii=False), flush=True)
-    tick, cached_graph, ctrl, audio = 0, {}, {}, {}
+    tick, cached_graph, ctrl, audio, gamepad = 0, {}, {}, {}, {}
     while not rospy.is_shutdown():
         started = time.monotonic()
         if tick % 3 == 0:
@@ -115,14 +116,17 @@ def main():
                 cached_graph = graph()
             except Exception as exc:
                 cached_graph = {"owner": "unknown", "error": str(exc), "live": []}
-            ctrl = controller_state()
-            audio = audio_status()
+            device = rospy.get_param('/joy_node/dev', '/dev/input/js0')
+            gamepad = {'device': device, 'device_present': Path(device).exists()}
+        ctrl = controller_state()
+        audio = audio_status()
         with lock:
-            snapshot = {k: {"value": v, "age": round(started-t, 3)} for k, (t, v) in data.items()}
+            sampled = time.monotonic()
+            snapshot = {k: {"value": v, "age": round(sampled-t, 3)} for k, (t, v) in data.items()}
             recent_logs = list(logs)
         fsm = snapshot.get("fsm", {}).get("value")
         if fsm != 5:
-            ctrl = {"name": "protected" if fsm == 8 else "unknown", "source": "fsm", "stamp": time.time()}
+            ctrl = {"name": {8:'protected',0:'initial',14:'teaching',13:'teaching_candidate'}.get(fsm,'other'), "source": "fsm", "stamp": time.time()}
         knees = snapshot.get("joints", {}).get("value", {})
         pose = "unknown"
         if all(k in knees for k in ("L_calf", "R_calf")):
@@ -135,7 +139,7 @@ def main():
                           "fsm_name": FSM.get(fsm, "UNKNOWN"), "telemetry": snapshot,
                           "control": cached_graph, "controller": ctrl, "pose": pose,
                           "agent_alive": bool(agent and Path("/proc/%s" % agent["pid"]).exists()),
-                          "audio": audio,
+                          "audio": audio, "gamepad": gamepad,
                           "logs": recent_logs}, ensure_ascii=False, allow_nan=False), flush=True)
         tick += 1
         time.sleep(max(.05, 1.0-(time.monotonic()-started)))

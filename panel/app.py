@@ -54,7 +54,9 @@ def motion_reasons(status, actions, steps):
         action = lookup.get(step["action"])
         if not action or not action["bound"] or action["missing"]:
             reasons.append("动作未绑定或文件缺失："+step["action"])
-        elif action["kind"] == "trajectory" and len(steps) != 1:
+        elif action.get("loop") and not action.get("completion"):
+            reasons.append("此循环动作尚无核对过的结束方式，暂不执行："+step["action"])
+        elif action["kind"] == "trajectory" and not action.get("completion") and len(steps) != 1:
             reasons.append("轨迹动作尚无确认的完成反馈，只支持单独发送")
     return reasons
 
@@ -67,6 +69,8 @@ class App:
         self.logs = collections.deque(maxlen=1200)
         self.log_id = 0
         self.lock = threading.RLock()
+        self.control_operations = set()
+        self.boot_id = uuid.uuid4().hex
         self.reference = self.load_reference()
         task_file = self.store.directory/"tasks.json"
         if task_file.exists():
@@ -112,23 +116,31 @@ class App:
             raise ValueError("请先连接该机器人")
         return session
 
-    def state(self):
+    def state(self, light=False, logs_after=0):
         robots = []
         with self.lock:
             profiles = list(self.store.robots)
             sessions = dict(self.sessions)
-            tasks = [dict(t) for t in self.tasks.values()]
-            logs = list(self.logs)
+            tasks = [{k:v for k,v in t.items() if not light or k!="events"} for t in self.tasks.values()]
+            logs = [l for l in self.logs if not light or l["id"]>logs_after]
         for profile in profiles:
             session = sessions.get(profile["id"])
-            connection = session.status() if session else {"ssh": False, "fresh": False, "age": None, "error": None, "status": None, "metadata": None}
-            actions = ((connection.get("metadata") or {}).get("inventory") or {}).get("actions", [])
-            robots.append(dict(profile, connection=connection, action_count=len(actions)))
-        return {"robots": robots, "sequences": self.store.sequences, "tasks": tasks[-50:], "logs": logs,
-                "reference_actions": self.reference, "reference_date": "2026-10-14", "version": "0.2.0"}
+            connection = session.status(include_metadata=False) if session and light else session.status() if session else {"ssh": False, "fresh": False, "age": None, "error": None, "status": None, "metadata": None}
+            metadata = (session.metadata if session else None) if light else connection.get("metadata")
+            actions = ((metadata or {}).get("inventory") or {}).get("actions", [])
+            if light and connection.get("status"):
+                connection["status"] = {k:v for k,v in connection["status"].items() if k!="logs"}
+            robots.append(dict(profile, connection=connection, action_count=len(actions), control_busy=profile["id"] in self.control_operations))
+        result = {"robots": robots, "tasks": tasks[-50:], "logs": logs, "log_cursor": self.log_id,
+                  "boot_id": self.boot_id, "version": "0.3.0"}
+        if not light:
+            result.update(sequences=self.store.sequences, reference_actions=self.reference, reference_date="2026-10-14")
+        return result
 
     def connect(self, identifier, values):
         profile = self.store.get_robot(identifier)
+        if identifier in self.control_operations:
+            raise ValueError("控制切换中，请等待完成后再连接")
         active = self.active_tasks(identifier)
         if any(t["state"] != "unknown" for t in active):
             raise ValueError("任务运行中，不允许重新连接")
@@ -146,7 +158,7 @@ class App:
         return {"connected": True}
 
     def disconnect(self, identifier):
-        if self.active_tasks(identifier):
+        if self.active_tasks(identifier) or identifier in self.control_operations:
             raise ValueError("该机仍有运行任务；请先停止后续步骤并确认现场状态，再断开")
         session = self.sessions.pop(identifier, None)
         if session:
@@ -163,9 +175,17 @@ class App:
         if op == "mode" and values.get("owner") != "gamepad" and profile.get("gamepad_only"):
             raise ValueError("该机已设置保留手柄输入，请先在机器人设置中解除限制")
         session = self.get_session(identifier)
-        if op == "mode" and self.active_tasks(identifier):
-            raise ValueError("先停止该机后续步骤，再切换控制来源")
-        result = session.rpc(op, **values)
+        if op == "mode":
+            with self.lock:
+                if self.active_tasks(identifier) or identifier in self.control_operations:
+                    raise ValueError("先停止该机后续步骤，再切换控制来源")
+                self.control_operations.add(identifier)
+        try:
+            result = session.rpc(op, **values)
+        finally:
+            if op == "mode":
+                with self.lock:
+                    self.control_operations.discard(identifier)
         if op == "mode":
             live = result.get("graph", {}).get("live", [])
             names = [n["name"] for n in live]
@@ -177,12 +197,42 @@ class App:
         elif op == "inventory":
             with session.lock:
                 session.metadata["inventory"] = result
+                session.metadata_changed()
         elif op == "music-list":
             with session.lock:
                 session.metadata["music"] = result
+                session.metadata_changed()
         elif op == "audio":
             self.log("info", "音乐操作："+values["audio"]["action"], identifier)
         return result
+
+    def change_system_mode(self, identifier, values):
+        profile = self.store.get_robot(identifier)
+        if profile.get("gamepad_only"):
+            raise ValueError("该机保留手柄输入，不允许本面板修改系统模式")
+        if values.get("supported_site") is not True:
+            raise ValueError("请先确认机器人有可靠支撑、现场可立即急停")
+        if values.get("target") not in ("default", "protect", "teach", "init"):
+            raise ValueError("不支持的系统模式")
+        session = self.get_session(identifier)
+        status = session.require_fresh()
+        if status.get("control", {}).get("owner") != "agent":
+            raise ValueError("请先将这台机器人切到程序输入")
+        if not ((session.status().get("metadata") or {}).get("system_modes") or {}).get("supported"):
+            raise ValueError("该运控版本尚未核对，不开放模式写入")
+        if values.get("expected_fsm") != status.get("fsm"):
+            raise ValueError("系统模式已变化，请重新打开切换窗口核对")
+        with self.lock:
+            if self.active_tasks(identifier) or identifier in self.control_operations:
+                raise ValueError("该机仍有任务或模式操作，请等待完成")
+            self.control_operations.add(identifier)
+        try:
+            result = session.rpc("system-mode", target=values["target"], supported_site=True)
+            self.log("info", "系统模式已确认："+values["target"].upper(), identifier)
+            return result
+        finally:
+            with self.lock:
+                self.control_operations.discard(identifier)
 
     def run_sequence(self, targets, steps, site_ready, sequence_id=None):
         steps = validate_steps(steps)
@@ -193,6 +243,9 @@ class App:
         with self.lock:
             blockers = {}
             for identifier in targets:
+                if identifier in self.control_operations:
+                    blockers[identifier] = ["系统模式切换中，请等待完成"]
+                    continue
                 if self.store.get_robot(identifier).get("gamepad_only"):
                     blockers[identifier] = ["该机已设置保留手柄输入，不允许程序运动"]
                     continue
@@ -235,6 +288,8 @@ class App:
                 plan = {"task_id": task["id"], "robot_id": session.profile["robot_id"], "agent_port": session.profile["agent_port"], "steps": task["steps"]}
                 session.write_json(task["directory"]+"/plan.json", plan)
                 command = "nohup python3 -u "+shlex.quote(session.remote_base+"/worker.py")+" --directory "+shlex.quote(task["directory"])+" > "+shlex.quote(task["directory"]+"/events.jsonl")+" 2>&1 < /dev/null & panel_task_pid=$!; printf '%s\\n' \"$panel_task_pid\" > "+shlex.quote(task["directory"]+"/pid")+"; printf '%s\\n' \"$panel_task_pid\""
+                task["launch_attempted"] = True
+                self.persist_tasks()
                 _, stdout, _ = session.client.exec_command(session.shell(command), timeout=10)
                 task["pid"] = int(stdout.read().decode().strip())
                 self.persist_tasks()
@@ -267,6 +322,10 @@ class App:
                             task["state"] = "running"
                         elif event == "step_started":
                             task.update(state="running", index=record["index"])
+                        elif event == "task_motion_pending":
+                            task.update(state="unknown", motion_pending=True, reason=record.get("reason", "循环动作结束尚未确认，请现场处理后核对"))
+                            self.persist_tasks()
+                            return
                         elif event in ("task_completed", "task_failed", "task_cancelled", "task_input_sent"):
                             task["state"] = {"task_completed": "completed", "task_failed": "failed", "task_cancelled": "cancelled", "task_input_sent": "unverified"}[event]
                             task["reason"] = record.get("reason")
@@ -282,7 +341,7 @@ class App:
                 time.sleep(.5)
         except Exception as exc:
             with self.lock:
-                task.update(state="unknown" if task.get("pid") else "failed", reason="任务反馈中断；连接后将读取原任务，不重新执行："+str(exc))
+                task.update(state="unknown" if task.get("pid") or task.get("launch_attempted") else "failed", reason="任务反馈中断；连接后将读取原任务，不重新执行："+str(exc))
             self.log("error", task["reason"], task["robot"])
             self.persist_tasks()
 
@@ -299,6 +358,21 @@ class App:
                 handle.write("stop future steps")
         self.log("warn", "已请求停止后续步骤；当前整机动作不保证取消", task["robot"])
         return {"requested": True, "note": "停止后续步骤；当前整机动作由原厂控制器处理"}
+
+    def reconcile_task(self, identifier):
+        with self.lock:
+            task = self.tasks.get(identifier)
+            if not task or task["state"] != "unknown" or not any(e.get("event") == "task_motion_pending" for e in task["events"]):
+                raise ValueError("仅支持核对循环动作结束状态不明的任务")
+        result = self.get_session(task["robot"]).rpc("reconcile-wave", directory=task["directory"])
+        if not result.get("confirmed_stopped"):
+            raise RuntimeError("机器人未确认循环结束")
+        with self.lock:
+            task.update(state="failed", motion_pending=False, reason="原任务未完成；现已核对招手停止，后续步骤未执行", finished=time.time())
+            task["events"].append({"event":"task_reconciled", "time":time.time(), **result})
+            self.persist_tasks()
+        self.log("info", "已核对招手停止；原任务保持失败，不恢复后续步骤", task["robot"])
+        return result
 
     def save_sequence(self, value):
         steps = validate_steps(value["steps"])

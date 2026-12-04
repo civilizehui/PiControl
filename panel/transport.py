@@ -8,6 +8,7 @@ import stat
 import threading
 import time
 import uuid
+import wave
 
 import paramiko
 from .model import DATA, ROOT, music_filename
@@ -48,6 +49,8 @@ class Session:
         self.mon_channel = None
         self.remote_base = None
         self.seen_logs = set()
+        self.metadata_revision = uuid.uuid4().hex+":0"
+        self.metadata_counter = 0
 
     def connect(self, password="", key_path="", trusted=None):
         client = paramiko.SSHClient()
@@ -112,6 +115,7 @@ class Session:
                         if actual and actual != self.profile["robot_id"]:
                             raise RuntimeError("机器人标识不匹配：配置为 %s，实机为 %s" % (self.profile["robot_id"], actual))
                         self.metadata = message
+                        self.metadata_changed()
                     elif message.get("type") == "status":
                         self.snapshot = message
                         self.last_rx = time.monotonic()
@@ -134,13 +138,20 @@ class Session:
                 self.log("error", "连接或监控中断："+str(exc), self.profile["id"])
                 self.close()
 
-    def status(self):
+    def metadata_changed(self):
+        self.metadata_counter += 1
+        self.metadata_revision = self.metadata_revision.split(":")[0]+":"+str(self.metadata_counter)
+
+    def status(self, include_metadata=True):
         with self.lock:
             connected = self.client is not None and self.client.get_transport() is not None and self.client.get_transport().is_active() and not self.closed.is_set()
             age = round(time.monotonic()-self.last_rx, 2) if self.last_rx else None
             fresh = age is not None and age < 4 and connected
-            return {"ssh": connected, "fresh": fresh, "age": age, "error": self.error,
-                    "status": self.snapshot, "metadata": self.metadata}
+            result = {"ssh": connected, "fresh": fresh, "age": age, "error": self.error,
+                      "status": self.snapshot, "metadata_revision": self.metadata_revision}
+            if include_metadata:
+                result["metadata"] = self.metadata
+            return result
 
     def require_fresh(self):
         status = self.status()
@@ -150,11 +161,12 @@ class Session:
 
     def rpc(self, op, **values):
         self.require_fresh()
-        stdin, stdout, stderr = self.client.exec_command(self.shell("python3 "+shlex.quote(self.remote_base+"/ops.py")), timeout=15)
+        timeout = 40 if op == "system-mode" else 15
+        stdin, stdout, stderr = self.client.exec_command(self.shell("python3 "+shlex.quote(self.remote_base+"/ops.py")), timeout=timeout)
         request = dict(op=op, robot_id=self.profile["robot_id"], agent_port=self.profile["agent_port"], **values)
         stdin.write(json.dumps(request, ensure_ascii=False))
         stdin.channel.shutdown_write()
-        stdout.channel.settimeout(15)
+        stdout.channel.settimeout(timeout)
         result, error = None, None
         for line in stdout:
             try:
@@ -198,17 +210,54 @@ class Session:
                 if hashlib.sha256(existing).digest() != hashlib.sha256(content).digest():
                     raise RuntimeError("同名音频内容不同，未覆盖已有文件")
             except IOError:
-                with sftp.open(target, "wb") as handle:
-                    handle.write(content)
+                staging = root+"/.pi-upload-"+uuid.uuid4().hex+".part"
+                try:
+                    with sftp.open(staging, "wb") as handle:
+                        handle.set_pipelined(True)
+                        handle.write(content)
+                    # Standard SFTP rename refuses to replace a concurrently
+                    # published file. Readers see the file only after close.
+                    sftp.rename(staging, target)
+                finally:
+                    try:
+                        sftp.remove(staging)
+                    except IOError:
+                        pass
         if Path(target).suffix in (".mp3", ".m4a") and music["player"] == "paplay":
             output = root+"/"+stem+".wav"
-            command = "test -f "+shlex.quote(output)+" || ffmpeg -nostdin -v error -i "+shlex.quote(target)+" -vn -acodec pcm_s16le "+shlex.quote(output)
-            _, stdout, stderr = self.client.exec_command(command, timeout=45)
-            stdout.channel.settimeout(45)
-            error = stderr.read(2000).decode("utf-8", "replace")
-            if stdout.channel.recv_exit_status():
-                raise RuntimeError("音频已上传，格式准备失败："+error)
             with self.sftp() as sftp:
+                try:
+                    sftp.lstat(output)
+                    exists = True
+                except IOError:
+                    exists = False
+                staging = root+"/.pi-upload-"+uuid.uuid4().hex+".part"
+                try:
+                    if not exists:
+                        args = ["timeout", "40s", "ffmpeg", "-nostdin", "-v", "error", "-i", target,
+                                "-vn", "-acodec", "pcm_s16le", "-f", "wav", staging]
+                        _, stdout, stderr = self.client.exec_command(shlex.join(args), timeout=45)
+                        stdout.channel.settimeout(45)
+                        error = stderr.read(2000).decode("utf-8", "replace")
+                        if stdout.channel.recv_exit_status():
+                            raise RuntimeError("音频格式准备失败："+error)
+                    candidate = output if exists else staging
+                    try:
+                        with sftp.open(candidate, "rb") as handle, wave.open(handle, "rb") as wav:
+                            if wav.getnframes() < 1:
+                                raise ValueError("没有音频帧")
+                            wav.setpos(wav.getnframes()-1)
+                            if len(wav.readframes(1)) != wav.getnchannels()*wav.getsampwidth():
+                                raise ValueError("音频尾部不完整")
+                    except (wave.Error, EOFError, ValueError) as exc:
+                        raise RuntimeError("转码文件不完整，未列为可播放："+str(exc)) from exc
+                    if not exists:
+                        sftp.rename(staging, output)
+                finally:
+                    try:
+                        sftp.remove(staging)
+                    except IOError:
+                        pass
                 sftp.remove(target)
             target = output
         return {"name": Path(target).name, "music": self.rpc("music-list")}

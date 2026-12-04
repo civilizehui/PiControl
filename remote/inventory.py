@@ -83,55 +83,108 @@ def read_inventory():
                             except (OSError, ValueError, yaml.YAMLError) as exc:
                                 issues.append("策略配置无法解析："+str(exc))
                 missing = bool(issues) or any(not f["exists"] for f in files)
+                completion = None
+                if item["name"] == "hello" and section == "multi_waypoint_config" and key == "RT+A" and not missing:
+                    # Bound to the inspected controller and trajectory, not a generic
+                    # promise that every looping trajectory can be stopped this way.
+                    from system_modes import capabilities
+                    expected = {"type":5, "duration":.013125, "back_to_zero":True,
+                                "back_to_walk":True, "loop":True, "time_interval":.07}
+                    if all(item.get(k) == v for k,v in expected.items()) and len(files) == 1:
+                        digest = hashlib.sha256(Path(files[0]["path"]).read_bytes()).hexdigest()
+                        if digest == "f3eddbf1bfada039fb2139bc939962336b7d5d8d90796cde6c71f18a40227141" and capabilities()["supported"]:
+                            completion = "hello_recover_v1"
                 result.append({"id": item["name"], "name": item["name"],
                     "label": bound.get("remark") or item.get("remark") or item["name"],
                     "kind": "policy" if section == "policy_change_config" else "trajectory",
                     "combo": key, "bound": bool(key), "files": files,
                     "missing": missing, "issues": issues, "loop": bool(item.get("loop", False)),
                     "verified": False, "loaded": None,
-                    "sequence_supported": section == "policy_change_config" and bool(key) and not missing})
+                    "completion": completion,
+                    "sequence_supported": bool(completion) or section == "policy_change_config" and not item.get("loop") and bool(key) and not missing})
     return {"actions": result, "action_path": str(action_path), "config_path": str(config_path),
             "production_type": production,
             "scope": "disk_files_at_runtime_paths", "engine": "TensorRT" if native_trt else "configured",
             "config_hash": hashlib.sha256(json.dumps(result, sort_keys=True, ensure_ascii=False).encode()).hexdigest()}
 
 
+class TailReader:
+    """Read appended complete lines; reset cached state on rotation or truncation."""
+    def __init__(self, path, limit=8*1024*1024):
+        self.path, self.limit = Path(path), limit
+        self.identity, self.offset, self.pending = None, 0, b""
+        self.generation, self.bytes_read = 0, 0
+
+    def lines(self):
+        try:
+            info = self.path.stat()
+            identity = (info.st_dev, info.st_ino)
+            reset = identity != self.identity or info.st_size < self.offset
+            if reset:
+                self.identity, self.offset, self.pending = identity, max(0, info.st_size-self.limit), b""
+                self.generation += 1
+            discard = reset and self.offset > 0
+            with self.path.open("rb") as handle:
+                handle.seek(self.offset)
+                raw = handle.read(self.limit)
+                self.offset = handle.tell()
+            self.bytes_read += len(raw)
+            parts = (self.pending+raw).split(b"\n")
+            self.pending = parts.pop()
+            if discard and parts:
+                parts.pop(0)
+            return [line.decode("utf-8", "replace") for line in parts]
+        except FileNotFoundError:
+            if self.identity is not None:
+                self.identity, self.offset, self.pending = None, 0, b""
+                self.generation += 1
+            return []
+
+
+_controller_tail = TailReader(Path.home()/".ros/log/latest/rosout.log")
+_controller = {"name": None, "source": "current_boot_log", "stamp": None}
+_controller_generation = -1
+_audio_tail = TailReader(Path.home()/"fleet_agent/autostart.log", 512*1024)
+_audio_last, _audio_generation = None, -1
+
+
 def controller_state():
-    file = Path.home() / ".ros/log/latest/rosout.log"
-    state, stamp = None, None
-    if not file.is_file():
-        return {"name": None, "source": "unknown", "stamp": None}
-    with file.open("rb") as handle:
-        handle.seek(max(0, file.stat().st_size - 8*1024*1024))
-        text = handle.read().decode("utf-8", "replace")
-    for line in text.splitlines():
+    global _controller_generation, _controller
+    lines = _controller_tail.lines()
+    if _controller_generation != _controller_tail.generation:
+        _controller = {"name":None,"source":"current_boot_log","stamp":None}
+        _controller_generation = _controller_tail.generation
+    for line in lines:
         low = line.lower()
         candidate = None
         if "from " in low and ("to protectionshutdown" in low or "to init" in low):
             candidate = "unknown"
         elif "standing trajectory finished, switch to standby" in low or "switch to standby state" in low:
             candidate = "standby"
-        elif "switch to running" in low:
+        elif "switch to running" in low or "switched back to all-body walk policy:" in low:
             candidate = "running"
+        elif "defaultcontrollernode hello action starting" in low:
+            candidate = "upper_body"
         elif "sitting completed, entering damping mode" in low:
             candidate = "crouch"
         if candidate is not None:
-            state = candidate
             try:
                 stamp = float(line.split()[0])
             except (ValueError, IndexError):
                 stamp = None
-    return {"name": state, "source": "current_boot_log", "stamp": stamp}
+            _controller = {"name":candidate,"source":"current_boot_log","stamp":stamp}
+    return dict(_controller)
 
 
 def music_files(config):
     audio = (config or {}).get("audio", {})
+    suffixes = (".wav", ".flac", ".ogg") if audio.get("player", "paplay") == "paplay" else (".wav", ".flac", ".ogg", ".mp3", ".m4a")
     root = Path(audio.get("allowed_dir", str(Path.home() / "music"))).resolve()
     files = []
     if root.is_dir():
         for file in sorted(root.iterdir()):
             try:
-                if file.is_file() and file.resolve().parent == root and file.suffix.lower() in (".wav", ".flac", ".ogg", ".mp3", ".m4a"):
+                if file.is_file() and file.resolve().parent == root and file.suffix.lower() in suffixes:
                     files.append({"name": file.name, "size": file.stat().st_size})
             except OSError:
                 pass
@@ -140,20 +193,18 @@ def music_files(config):
 
 
 def audio_status():
-    log = Path.home() / "fleet_agent/autostart.log"
-    if not log.is_file():
-        return {"playing": False, "paused": False, "file": None}
-    with log.open("rb") as handle:
-        handle.seek(max(0, log.stat().st_size-512*1024))
-        lines = handle.read().decode("utf-8", "replace").splitlines()
-    last = None
+    global _audio_last, _audio_generation
+    lines = _audio_tail.lines()
+    if _audio_generation != _audio_tail.generation:
+        _audio_last, _audio_generation = None, _audio_tail.generation
     for line in lines:
         try:
             record = json.loads(line)
             if record.get("event") in ("audio_playing", "audio_stopped"):
-                last = record
+                _audio_last = record
         except ValueError:
             pass
+    last = _audio_last
     if not last or last["event"] == "audio_stopped":
         return {"playing": False, "paused": False, "file": None}
     try:

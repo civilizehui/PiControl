@@ -16,7 +16,7 @@ from panel.transport import HostKeyRequired
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PiPanel/0.2"
+    server_version = "PiPanel/0.3"
 
     def log_message(self, fmt, *args):
         pass
@@ -44,8 +44,17 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/api/state":
             return self.reply(self.server.app.state())
+        if path == "/api/live":
+            after = parse_qs(urlparse(self.path).query).get("logs_after", ["0"])[0]
+            if not after.isdigit():
+                return self.reply({"error": "日志游标无效"}, 400)
+            return self.reply(self.server.app.state(light=True, logs_after=int(after)))
+        if path.startswith("/api/tasks/"):
+            with self.server.app.lock:
+                task = self.server.app.tasks.get(path.rsplit("/", 1)[-1])
+                return self.reply({"task": task}) if task else self.reply({"error":"任务不存在"},404)
         if path == "/api/bootstrap":
-            return self.reply({"csrf": self.server.csrf, "version": "0.2.0"})
+            return self.reply({"csrf": self.server.csrf, "version": "0.3.0"})
         file = ROOT/"web"/("index.html" if path == "/" else unquote(path).lstrip("/"))
         if not file.resolve().is_relative_to((ROOT/"web").resolve()) or not file.is_file():
             return self.reply({"error": "页面不存在"}, 404)
@@ -76,6 +85,7 @@ class Handler(BaseHTTPRequestHandler):
                 result = session.upload_music(name, raw)
                 with session.lock:
                     session.metadata["music"] = result["music"]
+                    session.metadata_changed()
                 app.log("info", "音频已上传："+result["name"], path[2])
                 return self.reply(result)
             body = json.loads(raw or b"{}")
@@ -88,7 +98,7 @@ class Handler(BaseHTTPRequestHandler):
                     app.store.persist()
                 result = item
             elif path == ["api", "service", "stop"]:
-                if any(t["state"] not in ("completed", "failed", "cancelled", "unverified") for t in app.tasks.values()):
+                if app.control_operations or any(t["state"] not in ("completed", "failed", "cancelled", "unverified") for t in app.tasks.values()):
                     raise ValueError("仍有运行或状态待确认的任务，请先处理任务")
                 self.reply({"stopping": True})
                 threading.Thread(target=self.server.shutdown, daemon=True).start()
@@ -114,6 +124,8 @@ class Handler(BaseHTTPRequestHandler):
                     result = item
                 elif operation == "mode":
                     result = app.operation(identifier, "mode", owner=body["owner"])
+                elif operation == "system-mode":
+                    result = app.change_system_mode(identifier, body)
                 elif operation == "inventory":
                     result = app.operation(identifier, "inventory")
                 elif operation == "music-list":
@@ -126,6 +138,8 @@ class Handler(BaseHTTPRequestHandler):
                 result = app.run_sequence(body.get("targets"), body.get("steps"), body.get("site_ready"), body.get("sequence_id"))
             elif len(path) == 4 and path[:2] == ["api", "tasks"] and path[3] == "cancel":
                 result = app.cancel_task(path[2])
+            elif len(path) == 4 and path[:2] == ["api", "tasks"] and path[3] == "reconcile":
+                result = app.reconcile_task(path[2])
             elif path == ["api", "music", "command"]:
                 audio = body["audio"]
                 if audio.get("action") not in ("play", "pause", "resume", "stop"):
