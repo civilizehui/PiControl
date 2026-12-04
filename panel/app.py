@@ -27,6 +27,8 @@ def motion_reasons(status, actions, steps):
         reasons.append("当前总状态不是 DEFAULT；保护或故障需要先处理")
     if not live.get("agent_alive"):
         reasons.append("机器人控制代理未运行")
+    if live.get("controller",{}).get("fault"):
+        reasons.append("原厂策略初始化或关节输出异常，请先检查并重新初始化运控")
     values = live.get("telemetry", {})
     for key in ("fsm", "battery", "voltage", "bms", "tilt", "joints"):
         if key not in values or values[key]["age"] > (2.5 if key in ("battery", "voltage", "bms") else 1):
@@ -56,6 +58,10 @@ def motion_reasons(status, actions, steps):
         action = lookup.get(step["action"])
         if not action or not action["bound"] or action["missing"]:
             reasons.append("动作未绑定或文件缺失："+step["action"])
+        elif action.get("requires_preload") and (live.get('controller',{}).get('preload') or {}).get('state')!='ready':
+            reasons.append('动作参考数据仍在预加载或尚未确认完成：'+step['action'])
+        elif action.get("requires_preload") and {f['path'] for f in action.get('files',[]) if f.get('role')=='reference'}.intersection((live.get('controller',{}).get('preload') or {}).get('failed',[])):
+            reasons.append('动作参考数据预加载失败：'+step['action'])
         elif action.get("loop") and not action.get("completion"):
             reasons.append("此循环动作尚无核对过的结束方式，暂不执行："+step["action"])
         elif action["kind"] == "trajectory" and not action.get("completion") and len(steps) != 1:
@@ -148,7 +154,7 @@ class App:
                                keyboard=keyboard_status, execution_ready=not reasons, execution_reasons=reasons))
         visible_tasks = [t for t in tasks if t["state"] in TERMINAL][-100:]+[t for t in tasks if t["state"] not in TERMINAL]
         result = {"robots": robots, "tasks": sorted(visible_tasks,key=lambda t:t.get("created",0)), "logs": logs, "log_cursor": self.log_id,
-                  "boot_id": self.boot_id, "version": "0.5.0"}
+                  "boot_id": self.boot_id, "version": "0.5.1"}
         result['deployments'] = self.deployments.snapshots()
         if not light:
             result.update(sequences=self.store.sequences, reference_actions=self.reference, reference_date="2026-10-14")

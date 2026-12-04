@@ -81,6 +81,7 @@ function motionHint(r){
  if(r&&state.tasks.some(t=>t.robot===r.id&&!['completed','failed','cancelled','unverified'].includes(t.state)))return '该机器人已有运行或待确认任务';
  if(r?.gamepad_only)return '保留手柄输入';
  const l=live(r);if(!l)return '请先连接机器人';
+ if(l.controller?.fault)return '原厂策略初始化或关节输出异常，请先检查并重新初始化运控';
  if(l.fsm!==5)return (fsmLabels[l.fsm]||l.fsm_name)+'；动作执行需要 DEFAULT';
  const battery=value(r,'battery');if(battery===null)return '等待电量反馈';if(battery<25)return '电量低于25%，运动已锁定';
  if(l.control?.owner!=='agent')return '执行动作前，请切换到程序控制';
@@ -101,6 +102,24 @@ function controlNotice(r){
  return '程序输入已就绪';
 }
 function batteryNotice(r){const n=value(r,'battery');return n===null?'':n<25?'电量低于25%，已禁止运动':n<=50?'电量偏低，建议及时充电':'';}
+function preloadNotice(r){
+ if(!online(r))return '';
+ if(live(r)?.controller?.fault)return '策略初始化或关节输出异常，后续运动已锁定';
+ const p=live(r)?.controller?.preload;
+ if(p?.state==='ready'&&p.failed?.length)return `参考预加载结束，${p.failed.length}个参考文件失败；对应动作已禁用`;
+ return p?.state==='ready'?'动作参考数据预加载完成':p?.state==='loading'?'动作参考数据预加载中，策略动作暂不可用':'动作参考预加载状态未确认，策略动作暂不可用';
+}
+function policyActionHint(a,r){
+ if(!a?.requires_preload)return '';
+ const p=live(r)?.controller?.preload;
+ if(p?.state!=='ready')return p?.reason||'未确认动作参考预加载完成';
+ if((a.files||[]).some(f=>f.role==='reference'&&(p.failed||[]).includes(f.path)))return '此动作参考数据预加载失败';
+ return '';
+}
+function paintPolicyReadiness(){
+ const el=$('#policy-readiness');if(!el)return;
+ const r=robot(actionRobot),c=live(r)?.controller;el.textContent=preloadNotice(r);el.hidden=!el.textContent;el.classList.toggle('amber',!!c?.fault||!!c?.preload?.failed?.length||c?.preload?.state!=='ready');
+}
 function robotCard(r){
  const l=live(r),owner=l?.control?.owner||'unknown',battery=value(r,'battery'),temps=value(r,'bms'),fsm=l?.fsm;
  const fresh=online(r),connected=r.connection.ssh,pending=ownerPending.get(r.id);
@@ -111,7 +130,7 @@ function robotCard(r){
  <div class="robot-body"><div><div class="battery-label">当前电量</div><div class="battery-number">${number(battery)}<span>%</span></div><meter min="0" max="100" value="${battery??0}" aria-label="电量"></meter><div class="robot-data"><span>${number(value(r,'voltage'),1)} V</span><span>${temps?number(temps.cell_c)+'℃ 电芯':'温度 —'}</span></div><div class="section-description">${fresh?'实时反馈 · '+number(r.connection.age,1)+' 秒前':'连接后读取实时状态'}</div></div><div class="robot-visual">${figure(!fresh)}<span class="robot-pose">${poseLabels[l?.pose||'unknown']}</span></div></div>
  <div class="robot-fsm">${pill(fsmLabels[fsm]||l?.fsm_name||'待连接',fsm===5?'green':fsm===8?'amber':fsm===1?'red':'')}<span>${ctrlLabels[l?.controller?.name]||'内部状态待确认'}</span>${temps?`<span>主板 ${number(temps.board_c)}℃</span>`:''}</div>
  ${r.connection.error?`<div class="connection-error">${esc(r.connection.error)}</div>`:''}
- <div class="robot-notices"><div class="battery-notice ${battery!==null&&battery<25?'critical':''}">${batteryNotice(r)?icon('info')+esc(batteryNotice(r)):''}</div><div class="control-notice">${esc(controlNotice(r))}</div></div>
+ <div class="robot-notices"><div class="battery-notice ${battery!==null&&battery<25?'critical':''}">${batteryNotice(r)?icon('info')+esc(batteryNotice(r)):''}</div><div class="control-notice">${esc(controlNotice(r))}</div><div class="policy-notice">${esc(preloadNotice(r))}</div></div>
  <div class="robot-control"><div class="segmented" aria-label="控制来源">${['gamepad','agent'].map(target=>`<button data-owner="${target}" data-rid="${esc(r.id)}" class="${owner===target&&!pending?'on':''} ${pending===target?'pending':''}" ${!fresh||modeBusy||target==='agent'&&r.gamepad_only?'disabled':''}>${pending===target?'切换中…':ownerLabels[target]}</button>`).join('')}</div><button class="small" data-connect="${esc(r.id)}">${icon(connected?'link':'plus')}${connected?'连接管理':'连接'}</button><button class="small" data-quick="stand" data-rid="${esc(r.id)}" ${motionHint(r)||modeBusy?'disabled':''} title="${esc(motionHint(r))}">站立</button><button class="small" data-quick="crouch" data-rid="${esc(r.id)}" ${motionHint(r)||modeBusy?'disabled':''} title="${esc(motionHint(r))}">蹲下</button><button class="small" data-system-mode="${esc(r.id)}" ${!fresh||modeBusy||r.gamepad_only?'disabled':''}>系统模式</button></div></article>`;
 }
 function renderOverview(){const connected=state.robots.filter(online).length,program=state.robots.filter(r=>live(r)?.control?.owner==='agent').length,active=state.tasks.filter(t=>!['completed','failed','cancelled','unverified'].includes(t.state)).length;$('#main').innerHTML=heading('FLEET WORKSPACE','机器人总览','连接、状态与控制来源，在一个工作台里查看。',`<button data-nav="logs">${icon('logs')}查看日志</button><button class="primary" data-add-robot>${icon('plus')}添加机器人</button>`)+`<section class="stat-grid"><div class="stat"><div><div class="stat-label">在线机器人</div><div class="stat-value">${connected}<small>台在线</small></div></div><div class="stat-icon">${icon('robot')}</div></div><div class="stat"><div><div class="stat-label">当前选中</div><div class="stat-value">${selected.size}<small>台机器人</small></div></div><div class="stat-icon">${icon('check')}</div></div><div class="stat"><div><div class="stat-label">程序控制中</div><div class="stat-value">${program}<small>台</small></div></div><div class="stat-icon">${icon('link')}</div></div><div class="stat"><div><div class="stat-label">运行任务</div><div class="stat-value">${active}<small>个任务</small></div></div><div class="stat-icon">${icon('sequence')}</div></div></section><div class="section-row"><h2>我的机器人 <small>按需添加，无固定台数上限</small></h2><label class="checkbox-label"><input type="checkbox" data-select-all ${state.robots.some(r=>!r.gamepad_only)&&selected.size===state.robots.filter(r=>!r.gamepad_only).length?'checked':''}> 全选机器人</label></div><section class="robot-grid">${state.robots.map(robotCard).join('')}<button class="add-robot-card" data-add-robot><span class="add-ring">${icon('plus')}</span><strong>${state.robots.length?'添加另一台机器人':'连接第一台机器人'}</strong><span>独立查看状态与控制来源<br>选择多台，一起执行任务</span><span class="add-link">添加机器人 →</span></button></section><div class="info-band">${icon('info')}手柄与程序可以逐台切换，同一台同一时刻由一个来源独占输入。切换控制来源时，状态监控会继续运行。</div><section class="overview-bottom"><div class="panel"><div class="panel-header"><h2>从一个简单序列开始</h2><a href="#sequence">打开编排 ${'↗'}</a></div><div class="mini-steps"><div class="mini-step"><span class="step-mini-icon">01</span>站立</div><span>→</span><div class="mini-step"><span class="step-mini-icon">02</span>等待 3 秒</div><span>→</span><div class="mini-step"><span class="step-mini-icon">03</span>蹲下</div></div><p class="panel-description">基础站蹲链路已通过真机验证。序列等待动作完成，再执行下一步。</p></div><div class="panel"><div class="panel-header"><h2>最近动态</h2><a href="#logs">查看全部 ↗</a></div><div id="recent-events">${state.logs.slice(-3).reverse().map(l=>`<div class="mini-log"><time>${new Date(l.time*1000).toLocaleTimeString('zh-CN',{hour12:false})}</time><span class="dot ${l.level==='error'?'bad':l.level==='warn'?'warn':'good'}"></span><p>${esc(l.text)}</p></div>`).join('')||'<div class="empty no-margin">连接机器人后，实时状态与操作记录会显示在这里。</div>'}</div></div></section>`;}
@@ -143,22 +162,24 @@ function renderActions(){
  <div class="tools action-tools"><select id="action-robot" aria-label="动作来源机器人">${state.robots.map(x=>`<option value="${esc(x.id)}" ${x.id===actionRobot?'selected':''}>${esc(x.name)}</option>`).join('')}</select><div class="search-box">${icon('search')}<input id="action-search" type="text" value="${esc(actionSearch)}" placeholder="搜索中文名称、动作名或组合键"></div></div>
  ${isReference()||!online(r)?`<div class="info-band amber">${icon('info')}${isReference()?'离线核对资料':'历史缓存'}，连接后读取实时文件状态。</div>`:''}
  ${keyboardMarkup(r)}
+ <div id="policy-readiness" class="info-band" role="status"></div>
  <div class="action-columns"><section><div class="action-column-heading"><span class="dot good"></span><h2>文件齐全 · 已部署键位</h2><span id="bound-count"></span></div><div class="action-grid" id="bound-actions"></div></section><section><div class="action-column-heading"><span class="dot"></span><h2>文件齐全 · 未设置键位</h2><span id="unbound-count"></span></div><div class="action-grid" id="unbound-actions"></div></section></div>
  <div class="missing-entry"><p>文件缺失的动作已收起，不参与正常动作列表。</p><button data-show-missing>${icon('info')}查看缺失文件的动作 <span id="missing-count"></span></button></div>`;
- paintActionGrid();paintKeyboard();
+ paintActionGrid();paintKeyboard();paintPolicyReadiness();
 }
 function filteredActions(){return actionsFor().filter(a=>!a.missing&&[a.label,a.name,a.combo].join(' ').toLowerCase().includes(actionSearch.toLowerCase()));}
 function paintActionGrid(){
  if(!$('#bound-actions'))return;
  const actions=filteredActions(),bound=actions.filter(a=>a.bound),unbound=actions.filter(a=>!a.bound);
  $('#bound-count').textContent=bound.length+' 项';$('#unbound-count').textContent=unbound.length+' 项';
- function card(a){return `<article class="action-card ${chosenAction===a.id?'chosen':''}" data-choose-action="${esc(a.id)}"><div class="action-top"><div class="action-title">${esc(a.label)}</div>${pill(a.bound?'已部署':'未设置',a.bound?'green':'')}</div><div class="action-code">${esc(a.name)}</div><div class="section-description">${a.kind==='policy'?'策略动作':'轨迹动作'}${a.completion?' · 可定时恢复':a.loop?' · 结束方式待核对':''}</div><div class="action-bottom"><span class="key-label">${esc(a.combo||'暂无键位')}</span><div class="action-buttons"><button data-add-action="${esc(a.id)}" ${!a.sequence_supported?'disabled':''}>＋ 编排</button><button class="primary" data-run-action="${esc(a.id)}" ${motionHint(robot(actionRobot))||!a.bound||a.loop&&!a.completion?'disabled':''}>执行</button></div></div></article>`;}
+ function card(a){return `<article class="action-card ${chosenAction===a.id?'chosen':''}" data-choose-action="${esc(a.id)}"><div class="action-top"><div class="action-title">${esc(a.label)}</div>${pill(a.bound?'已部署':'未设置',a.bound?'green':'')}</div><div class="action-code">${esc(a.name)}</div><div class="section-description">${a.kind==='policy'?'策略动作':'轨迹动作'}${a.completion?' · 可定时恢复':a.loop?' · 结束方式待核对':''}</div><div class="action-bottom"><span class="key-label">${esc(a.combo||'暂无键位')}</span><div class="action-buttons"><button data-add-action="${esc(a.id)}" ${!a.sequence_supported?'disabled':''}>＋ 编排</button><button class="primary" data-run-action="${esc(a.id)}" ${motionHint(robot(actionRobot))||policyActionHint(a,robot(actionRobot))||!a.bound||a.loop&&!a.completion?'disabled':''} title="${esc(policyActionHint(a,robot(actionRobot)))}">执行</button></div></div></article>`;}
  $('#bound-actions').innerHTML=bound.map(card).join('')||'<div class="empty panel">暂无匹配的已部署动作。</div>';
  $('#unbound-actions').innerHTML=unbound.map(card).join('')||'<div class="empty panel">暂无匹配的未设置动作。</div>';
  $('#missing-count').textContent=actionsFor().filter(a=>a.missing).length;
 }
 function paintActionButtons(){
- $$('[data-run-action]').forEach(b=>{const a=actionsFor().find(a=>a.id===b.dataset.runAction);b.disabled=!!motionHint(robot(actionRobot))||!a?.bound||!!a?.missing||!!(a?.loop&&!a?.completion);});
+ paintPolicyReadiness();
+ $$('[data-run-action]').forEach(b=>{const a=actionsFor().find(a=>a.id===b.dataset.runAction);b.title=policyActionHint(a,robot(actionRobot));b.disabled=!!motionHint(robot(actionRobot))||!!b.title||!a?.bound||!!a?.missing||!!(a?.loop&&!a?.completion);});
 }
 function showActionDetails(id){
  const a=actionsFor().find(a=>a.id===id);if(!a)return;
@@ -262,7 +283,7 @@ document.addEventListener('dragend',()=>{$$('.dragging').forEach(e=>e.classList.
 document.addEventListener('dragover',e=>{if(e.target.closest('[data-step]'))e.preventDefault();});
 document.addEventListener('drop',e=>{const row=e.target.closest('[data-step]');if(!row||dragIndex===null)return;e.preventDefault();const target=Number(row.dataset.step);if(target<frozenCount()||dragIndex<frozenCount())return;animateSequenceChange(()=>{const [step]=draft.steps.splice(dragIndex,1);draft.steps.splice(target,0,step);});});
 $('#modal').addEventListener('cancel',()=>{connectContext=null;});
-$('#help-button').onclick=()=>modal('快速上手',`<ol class="help-list"><li>在总览里连接机器人。密码只保存在本次内存会话。</li><li>查看电量、DEFAULT / PROTECT 和输入来源。运动前切到程序控制。</li><li>动作库顶部显示手柄单键位置，完整动作按键位部署左右分栏，底部可查看缺失项。键盘启用后用W/S前后、A/D转向，松键回中，Esc停用。</li><li>动作编排可以插入、拖动、保存步骤，再运行到选中的机器人。</li><li>音乐目标单独选择，手柄模式下也可播放。</li></ol><div class="modal-warning">“停止后续”停止未执行步骤，不是独立硬件急停。请在机器人旁保留停机方式。</div>`,`<button class="danger" data-close-service>关闭本机服务</button><button class="primary" data-close-modal>知道了</button>`);
+$('#help-button').onclick=()=>modal('快速上手',`<ol class="help-list"><li>在总览里连接机器人。密码只保存在本次内存会话。</li><li>查看电量、DEFAULT / PROTECT 和输入来源。运动前切到程序控制。</li><li>动作库顶部显示手柄单键位置，完整动作按键位部署左右分栏，底部可查看缺失项。键盘启用后用W/S前后、A/D横移、Q/E转向（右摇杆），松键回中，Esc停用。</li><li>动作编排可以插入、拖动、保存步骤，再运行到选中的机器人。</li><li>音乐目标单独选择，手柄模式下也可播放。</li></ol><div class="modal-warning">“停止后续”停止未执行步骤，不是独立硬件急停。请在机器人旁保留停机方式。</div>`,`<button class="danger" data-close-service>关闭本机服务</button><button class="primary" data-close-modal>知道了</button>`);
 window.addEventListener('hashchange',()=>{view=Object.hasOwn(labels,location.hash.slice(1))?location.hash.slice(1):'overview';render();});
 setInterval(()=>{$('#clock').textContent=new Date().toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});},1000);
 (async()=>{try{token=(await(await fetch('/api/bootstrap')).json()).csrf;await refresh();view=Object.hasOwn(labels,location.hash.slice(1))?location.hash.slice(1):'overview';render();pollHandle=setInterval(()=>refresh(false),1500);}catch(e){toast('本机服务连接失败，请重新启动软件','error');}})();

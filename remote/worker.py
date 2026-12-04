@@ -113,6 +113,8 @@ class Worker:
     def guard(self, ignore_cancel=False):
         if not ignore_cancel and self.cancelled():
             raise RuntimeError("队列已停止；当前整机动作由原厂控制器处理")
+        if controller_state().get("fault"):
+            raise RuntimeError("原厂策略初始化或关节输出异常，已停止后续；请检查并重新初始化运控")
         blockers = core.motion_blockers(self.telemetry.snapshot(), time.monotonic())
         if blockers:
             raise RuntimeError("；".join(blockers))
@@ -194,6 +196,9 @@ class Worker:
             action = actions.get(step["action"])
             if not action or not action["bound"] or action["missing"]:
                 raise RuntimeError("动作不存在、未绑定、文件缺失或没有确认的串联完成入口")
+            from policy_readiness import action_blocker
+            reason=action_blocker(action,controller_state())
+            if reason:raise RuntimeError(reason)
             if action.get("loop") and not action.get("completion"):
                 raise RuntimeError("此循环动作尚无核对过的结束方式，未触发")
             if action["kind"] == "trajectory" and action.get("completion") == "hello_recover_v1":
@@ -207,6 +212,11 @@ class Worker:
                     raise RuntimeError("轨迹动作需要先站立并进入待机状态")
             else:
                 self.ready()
+            # Readiness can change while entering RUNNING (for example, a native
+            # respawn). Recheck at the actual policy trigger, not only at entry.
+            self.guard()
+            reason=action_blocker(action,controller_state())
+            if reason:raise RuntimeError(reason)
             since = self.bridge.trigger(self.telemetry, kind="action", action=step["action"])
             if action["kind"] == "trajectory":
                 self.unverified = True

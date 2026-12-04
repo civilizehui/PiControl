@@ -24,7 +24,7 @@ class FakeSession:
     def __init__(self, profile, battery, owner, connected, inventory):
         self.profile, self.lock = profile, threading.RLock()
         self.snapshot = ready_status()['status']
-        self.snapshot.update(fsm_name='DEFAULT', controller={'name':'running'}, audio={'playing':False})
+        self.snapshot.update(fsm_name='DEFAULT', controller={'name':'running','preload':{'state':'ready','failed':[]}}, audio={'playing':False})
         self.snapshot['control']={'owner':owner,'sample_mono':time.monotonic(),'driver_present':True}
         self.snapshot['telemetry']['battery']['value']=battery
         self.connected, self.old_control, self.until = connected, None, 0

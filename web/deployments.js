@@ -1,7 +1,7 @@
 'use strict';
 let deploymentPackage='',deploymentRobot='',deploymentLabel='',deploymentSignature='';
 function renderDeployments(){
- $('#main').innerHTML=heading('POLICY DELIVERY','把新动作，部署到机器人','导入导出包，核对目标与空余键位，再部署和重新加载。')+`<div class="deployment-layout"><section class="panel deployment-import"><div class="panel-header"><h2>1 · 导入动作包</h2>${pill('ONNX → TensorRT','green')}</div><p class="section-description">选择包含同名 ONNX / TRT、策略 YAML、参考 JSON 的 ZIP。contract、PD参数和验收说明一并保留。PT检查点、RKNN不能直接部署到Orin。</p><input type="file" id="deployment-file" accept=".zip" hidden><button class="primary" data-package-upload>${icon('upload')}选择ZIP动作包</button><details class="local-package"><summary>使用本机现有动作目录</summary><div class="form-field"><label for="package-path">完整目录路径</label><input type="text" id="package-path" placeholder="例如 /home/civilize/Pi_Workplace/my_action"></div><button data-package-local>读取目录</button></details><div class="form-field"><label for="deployment-package">已导入的动作包</label><select id="deployment-package"></select></div><div id="package-summary"></div></section><section class="panel deployment-target"><div class="panel-header"><h2>2 · 选择机器人并预检查</h2></div><div class="form-field"><label for="deployment-robot">部署到</label><select id="deployment-robot"></select></div><div class="form-field"><label for="deployment-label">动作显示名称</label><input type="text" id="deployment-label" value="${esc(deploymentLabel)}" placeholder="可填写中文名称"></div><p class="section-description">预检查不会停止运控。软件从实际运行目录读取配置，只分配已核对且空余的组合键，保留所有已有动作绑定。部署完成后需重新加载配置。</p><button class="primary" data-deployment-prepare>上传并预检查</button><div id="deployment-form-state" role="status"></div></section></div><section class="deployment-jobs"><div class="section-row"><h2>3 · 部署记录与加载</h2><span class="section-description">逐台反馈 · 页面关闭不撤销机器人端任务</span></div><div id="deployment-jobs"></div></section>`;
+ $('#main').innerHTML=heading('POLICY DELIVERY','把新动作，部署到机器人','导入导出包，核对目标与空余键位，再部署和重新加载。',`<button data-deployment-guide>${icon('info')}使用文档</button>`)+`<div class="deployment-layout"><section class="panel deployment-import"><div class="panel-header"><h2>1 · 导入动作包</h2>${pill('ONNX → TensorRT','green')}</div><p class="section-description">最小包为同名 ONNX、策略 YAML、参考 JSON。推荐附 contract 和验收说明；TRT可在目标Orin自动构建。文件获取方式见右上角“使用文档”。</p><input type="file" id="deployment-file" accept=".zip" hidden><button class="primary" data-package-upload>${icon('upload')}选择ZIP动作包</button><details class="local-package"><summary>使用本机现有动作目录</summary><div class="form-field"><label for="package-path">完整目录路径</label><input type="text" id="package-path" placeholder="例如 /home/civilize/Pi_Workplace/my_action"></div><button data-package-local>读取目录</button></details><div class="form-field"><label for="deployment-package">已导入的动作包</label><select id="deployment-package"></select></div><div id="package-summary"></div></section><section class="panel deployment-target"><div class="panel-header"><h2>2 · 选择机器人并预检查</h2></div><div class="form-field"><label for="deployment-robot">部署到</label><select id="deployment-robot"></select></div><div class="form-field"><label for="deployment-label">动作显示名称</label><input type="text" id="deployment-label" value="${esc(deploymentLabel)}" placeholder="可填写中文名称"></div><p class="section-description">预检查不会停止运控。软件从实际运行目录读取配置，只分配已核对且空余的组合键，保留所有已有动作绑定。部署完成后需重新加载配置。</p><button class="primary" data-deployment-prepare>上传并预检查</button><div id="deployment-form-state" role="status"></div></section></div><section class="deployment-jobs"><div class="section-row"><h2>3 · 部署记录与加载</h2><span class="section-description">逐台反馈 · 页面关闭不撤销机器人端任务</span></div><div id="deployment-jobs"></div></section>`;
  deploymentSignature='';paintDeployments();
 }
 function paintDeployments(){
@@ -27,6 +27,14 @@ function paintDeployments(){
 async function loadPackage(result){
  deploymentPackage=result.id;const response=await fetch('/api/packages',{cache:'no-store'});state.packages=(await response.json()).packages;paintDeployments();toast('动作包已导入，下一步选择机器人预检查','success');
 }
+async function showDeploymentGuide(){
+ const response=await fetch('/deployment-guide.html',{cache:'no-store'});
+ if(!response.ok)throw new Error('使用文档暂时无法读取，请刷新后重试');
+ modal('动作部署 · 使用文档',await response.text());
+ $('#modal').classList.add('deployment-guide-modal');
+ $('.modal-foot [data-close-modal]').textContent='关闭文档';
+}
+$('#modal').addEventListener('close',()=>$('#modal').classList.remove('deployment-guide-modal'));
 function deploymentReview(id,operation){
  const j=state.deployments.find(j=>j.id===id);if(!j)return;
  const titles={apply:'核对动作部署',rollback:'回退此次部署',restart:'重新加载运控配置'},key=$(`[data-deployment-key="${id}"]`)?.value||j.plan?.key;
@@ -36,6 +44,7 @@ function deploymentReview(id,operation){
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;
  try{
+  if(b.hasAttribute('data-deployment-guide'))await showDeploymentGuide();
   if(b.hasAttribute('data-package-upload'))$('#deployment-file').click();
   if(b.hasAttribute('data-package-local')){b.disabled=true;try{await loadPackage(await api('/api/deployments/import-local',{path:$('#package-path').value}));}finally{b.disabled=false;}}
   if(b.hasAttribute('data-deployment-prepare')){b.disabled=true;await api('/api/deployments/prepare',{package:deploymentPackage,robot:deploymentRobot,label:$('#deployment-label').value});toast('已开始上传和预检查');await refresh();paintDeployments();}

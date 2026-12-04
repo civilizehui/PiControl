@@ -5,18 +5,18 @@ import sys
 import threading
 import time
 
-LIMIT = .25
+LIMITS = {'forward':.25,'left':.4,'turn':.55}
 LEASE_SECONDS = .6
 
 
 def axes(value):
     result = {}
-    for name in ('forward', 'turn'):
+    for name in ('forward', 'left', 'turn'):
         v = value.get(name, 0)
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or abs(v) > LIMIT:
-            raise ValueError('键盘输入幅度必须在±0.25内')
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or abs(v) > LIMITS[name]:
+            raise ValueError('前后输入范围±0.25，横移±0.4，转向±0.55')
         result[name] = float(v)
-    return dict(result, left=0.0)
+    return result
 
 
 class Lease:

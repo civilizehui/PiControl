@@ -7,6 +7,7 @@ import unittest
 from unittest import mock
 import yaml
 
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"remote"))
 MODULE = Path(__file__).resolve().parents[1]/"remote/inventory.py"
 spec = importlib.util.spec_from_file_location("inventory_under_test", MODULE)
 inventory = importlib.util.module_from_spec(spec)

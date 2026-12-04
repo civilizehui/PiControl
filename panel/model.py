@@ -26,10 +26,10 @@ def keyboard_axes(value):
     if not isinstance(value, dict):
         raise ValueError("键盘输入格式无效")
     result = {}
-    for key in ("forward", "turn"):
+    for key in ("forward", "left", "turn"):
         v = value.get(key, 0)
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or abs(v) > .25:
-            raise ValueError("键盘输入幅度范围为±0.25")
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or abs(v) > {'forward':.25,'left':.4,'turn':.55}[key]:
+            raise ValueError("前后输入范围±0.25，横移±0.4，转向±0.55")
         result[key] = float(v)
     return result
 

@@ -63,6 +63,22 @@ class LeaseTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):pump.tick()
         bridge.send.assert_not_called()
 
+    def test_three_axes_stay_independent_through_finite_stick_messages(self):
+        for values in ({'forward':.2},{'left':.2},{'left':-.2},{'turn':.2},{'turn':-.2},{'left':.4},{'turn':.4},{'turn':-.4},{'turn':.5},{'turn':.55},{'turn':-.55},{'forward':.2,'left':-.4,'turn':.4}):
+            with self.subTest(values=values):
+                expected={k:float(values.get(k,0)) for k in ('forward','left','turn')}
+                self.assertEqual(keyboard_axes(values),expected)
+                self.assertEqual(control.axes(values),expected)
+                self.lease=control.Lease(clock=lambda:self.now,wall=lambda:self.now);self.update(value=values)
+                bridge=mock.Mock(robot_id='test',mission='test',seq=0);bridge.receive.return_value=None
+                pump=control.Pump(bridge,self.lease,mock.Mock(),clock=lambda:self.now);pump.tick();pump.release()
+                self.assertEqual(bridge.send.call_args_list[0].args[0]['stick'],expected)
+                self.assertEqual(bridge.send.call_args_list[-1].args[0]['stick'],dict(forward=0,left=0,turn=0))
+        for key in ('left','turn'):
+            for value in (float('nan'),float('inf'),.401 if key=='left' else .551,True):
+                with self.assertRaises(ValueError):keyboard_axes({key:value})
+                with self.assertRaises(ValueError):control.axes({key:value})
+
 
 class PolicyTests(unittest.TestCase):
     def test_25_percent_boundary_is_enforced(self):

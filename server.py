@@ -55,7 +55,7 @@ class Handler(BaseHTTPRequestHandler):
                 snapshot = dict(task, event_revision=task.get("event_revision", len(task.get("events", [])))) if task else None
                 return self.reply({"task": snapshot}) if task else self.reply({"error":"任务不存在"},404)
         if path == "/api/bootstrap":
-            return self.reply({"csrf": self.server.csrf, "version": "0.5.0"})
+            return self.reply({"csrf": self.server.csrf, "version": "0.5.1"})
         if path == "/api/packages":
             return self.reply({'packages':self.server.app.deployments.packages.list()})
         file = ROOT/"web"/("index.html" if path == "/" else unquote(path).lstrip("/"))

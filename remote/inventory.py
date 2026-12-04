@@ -64,7 +64,7 @@ def read_inventory():
                 key = str(bound.get("key") or "").strip().upper()
                 if key in ("NULL", "NONE"):
                     key = ""
-                files, issues = [], []
+                files, issues, requires_preload = [], [], False
                 for part in [item] + list(item.get("waypoint_config", []) or []):
                     if part.get("path"):
                         path = (config_path if filename == "base_policy.yaml" else root) / part["path"]
@@ -74,6 +74,7 @@ def read_inventory():
                                 policy = yaml.safe_load(path.read_text())
                                 if not isinstance(policy, dict) or not policy.get("policy_name"):
                                     raise ValueError("缺少 policy_name")
+                                requires_preload = policy.get("algorithm")=="bydmmc"
                                 model = policy_root / policy["policy_name"]
                                 if native_trt and model.suffix == ".rknn":
                                     model = model.with_suffix(".trt")
@@ -99,7 +100,7 @@ def read_inventory():
                     "label": bound.get("remark") or item.get("remark") or item["name"],
                     "kind": "policy" if section == "policy_change_config" else "trajectory",
                     "combo": key, "bound": bool(key), "files": files,
-                    "missing": missing, "issues": issues, "loop": bool(item.get("loop", False)),
+                    "missing": missing, "issues": issues, "requires_preload":requires_preload, "loop": bool(item.get("loop", False)),
                     "verified": False, "loaded": None,
                     "completion": completion,
                     "sequence_supported": bool(completion) or section == "policy_change_config" and not item.get("loop") and bool(key) and not missing})
@@ -143,7 +144,7 @@ class TailReader:
 
 
 _controller_tail = TailReader(Path.home()/".ros/log/latest/rosout.log")
-_controller = {"name": None, "source": "current_boot_log", "stamp": None, "policy":None}
+_controller = {"name": None, "source": "current_boot_log", "stamp": None, "policy":None,"fault":None}
 _controller_generation = -1
 _audio_tail = TailReader(Path.home()/"fleet_agent/autostart.log", 512*1024)
 _audio_last, _audio_generation = None, -1
@@ -153,13 +154,16 @@ def controller_state():
     global _controller_generation, _controller
     lines = _controller_tail.lines()
     if _controller_generation != _controller_tail.generation:
-        _controller = {"name":None,"source":"current_boot_log","stamp":None,"policy":None}
+        _controller = {"name":None,"source":"current_boot_log","stamp":None,"policy":None,"fault":None}
         _controller_generation = _controller_tail.generation
     for line in lines:
         low = line.lower()
         policy = re.search(r'algorithm:\s*\[([^]]+)\],\s*policy name:\s*\[([^]]+)\]',line)
         if policy:
             _controller['policy']={'algorithm':policy.group(1),'name':policy.group(2),'source':'current_boot_log'}
+        if 'Sim2Real started successfully' in line:_controller['fault']=None
+        if 'init policy error' in low or ('motoroutput.target_q size' in low and 'not equal' in low):
+            _controller['fault']={'message':'原厂策略初始化或关节输出不一致；请先检查并重新初始化运控','source':'current_boot_log'}
         candidate = None
         if "from " in low and ("to protectionshutdown" in low or "to init" in low):
             candidate = "unknown"
@@ -177,7 +181,8 @@ def controller_state():
             except (ValueError, IndexError):
                 stamp = None
             _controller.update(name=candidate,source="current_boot_log",stamp=stamp)
-    return dict(_controller)
+    from policy_readiness import policy_preload
+    return dict(_controller,preload=policy_preload())
 
 
 def music_files(config):

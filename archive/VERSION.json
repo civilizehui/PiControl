@@ -1,14 +1,14 @@
 {
-  "version": "0.5",
+  "version": "0.5.1",
   "original_date": "2026-10-23",
-  "summary": "动作包导入、TensorRT构建、键位分配、部署、备份、回退和重新加载。",
+  "summary": "增加部署使用文档、动作预加载状态和故障锁定，调整键盘方向输入。",
   "source_snapshot_available": true,
-  "tag": "v0.5",
+  "tag": "v0.5.1",
   "artifacts": [
     {
-      "name": "Pi_Control_v0.5_source.zip",
-      "bytes": 1783364,
-      "sha256": "e125a52f9c649ab12c33560fe50dbb9b9c89d99e179bd06012e4b918d391e45a"
+      "name": "Pi_Control_v0.5.1_source.zip",
+      "bytes": 2295986,
+      "sha256": "183ff198cff12aa85c8dd780640479d245280add7067a533ac172dd35513e3dc"
     }
   ]
 }
