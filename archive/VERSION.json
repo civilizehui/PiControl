@@ -1,19 +1,19 @@
 {
-  "version": "0.6.0",
+  "version": "0.6.1",
   "original_date": "2026-11-12",
-  "summary": "架构和性能整理，增加Windows x64与Ubuntu 24.04 amd64发行包。",
+  "summary": "动作键位分配、修改与释放；在线设备筛选、速度档位命名和字号调整。",
   "source_snapshot_available": false,
-  "tag": "v0.6.0",
+  "tag": "v0.6.1",
   "artifacts": [
     {
-      "name": "PiControl-0.6.0-Windows-x64.exe",
-      "bytes": 15377917,
-      "sha256": "3f154cdd97c99078c39f89f75fca3bf89e15d841a35bc1a59ae78072f3217713"
+      "name": "PiControl-0.6.1-Windows-x64.exe",
+      "bytes": 15531692,
+      "sha256": "b8b4d669770c9459d7dd286b1b9674a07a315994055104eb0a9b94f8cb9a03e8"
     },
     {
-      "name": "pi-control_0.6.0_amd64.deb",
-      "bytes": 19444872,
-      "sha256": "16b04f2eee1b4c2cb140597af571047a1f47eab7855a3d2bcdc09a58d8408a99"
+      "name": "pi-control_0.6.1_amd64.deb",
+      "bytes": 19550646,
+      "sha256": "e0fe76290f20af23e8c294bc44a1d6bd2285465888d62a0492700a46e05b0be9"
     }
   ]
 }
