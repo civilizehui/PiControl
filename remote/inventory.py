@@ -1,0 +1,150 @@
+"""Read the active robot configuration without publishing commands (Python 3.8)."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import yaml
+
+FIELDS = ("policy_change_config", "multi_waypoint_config", "series_waypoint_config")
+
+
+def agent_config():
+    for proc in Path("/proc").iterdir():
+        if not proc.name.isdigit():
+            continue
+        try:
+            args = (proc / "cmdline").read_bytes().decode().split("\0")
+            if not any(Path(a).name == "robot_agent.py" for a in args):
+                continue
+            path = Path(args[args.index("--config") + 1])
+            if not path.is_absolute():
+                path = (proc / "cwd").resolve() / path
+            config = yaml.safe_load(path.read_text())
+            return {"pid": int(proc.name), "path": str(path), "config": config,
+                    "mode": "monitor" if "--monitor" in args else "publish" if "--publish" in args else "observe"}
+        except (OSError, ValueError, IndexError, UnicodeError):
+            continue
+    return None
+
+
+def read_inventory():
+    import rospy
+    params = rospy.get_param("/sim2real_master_node", {})
+    action_path = Path(params.get("action_path", "/nonexistent"))
+    config_path = Path(params.get("config_path", "/nonexistent"))
+    root = config_path.parent
+    production = params.get("production_type", "custom")
+    custom = action_path / (str(production) + "_action.yaml")
+    if not custom.is_file():
+        custom = action_path / "custom_action.yaml"
+    bindings = {}
+    if custom.is_file():
+        sections = yaml.safe_load(custom.read_text())
+        for sec in sections if isinstance(sections, list) else [sections]:
+            if not isinstance(sec, dict):
+                continue
+            for field in FIELDS:
+                for item in sec.get(field, []) or []:
+                    bindings[item["name"]] = item
+    result = []
+    for filename in ("base_policy.yaml", "base_waypoint.yaml"):
+        file = action_path / filename
+        if not file.is_file():
+            continue
+        for section, items in (yaml.safe_load(file.read_text()) or {}).items():
+            if section not in FIELDS or not isinstance(items, list):
+                continue
+            for item in items:
+                if not isinstance(item, dict) or not item.get("name"):
+                    continue
+                bound = bindings.get(item["name"], {})
+                key = str(bound.get("key") or "").strip().upper()
+                if key in ("NULL", "NONE"):
+                    key = ""
+                files = []
+                for part in [item] + list(item.get("waypoint_config", []) or []):
+                    if part.get("path"):
+                        path = (config_path if filename == "base_policy.yaml" else root) / part["path"]
+                        files.append({"path": str(path), "exists": path.is_file()})
+                missing = any(not f["exists"] for f in files)
+                result.append({"id": item["name"], "name": item["name"],
+                    "label": bound.get("remark") or item.get("remark") or item["name"],
+                    "kind": "policy" if section == "policy_change_config" else "trajectory",
+                    "combo": key, "bound": bool(key), "files": files,
+                    "missing": missing, "loop": bool(item.get("loop", False)),
+                    "verified": False, "loaded": None,
+                    "sequence_supported": section == "policy_change_config" and bool(key) and not missing})
+    return {"actions": result, "action_path": str(action_path), "config_path": str(config_path),
+            "production_type": production,
+            "config_hash": hashlib.sha256(custom.read_bytes()).hexdigest() if custom.is_file() else None}
+
+
+def controller_state():
+    file = Path.home() / ".ros/log/latest/rosout.log"
+    state, stamp = None, None
+    if not file.is_file():
+        return {"name": None, "source": "unknown", "stamp": None}
+    with file.open("rb") as handle:
+        handle.seek(max(0, file.stat().st_size - 8*1024*1024))
+        text = handle.read().decode("utf-8", "replace")
+    for line in text.splitlines():
+        low = line.lower()
+        candidate = None
+        if "from " in low and ("to protectionshutdown" in low or "to init" in low):
+            candidate = "unknown"
+        elif "standing trajectory finished, switch to standby" in low or "switch to standby state" in low:
+            candidate = "standby"
+        elif "switch to running" in low:
+            candidate = "running"
+        elif "sitting completed, entering damping mode" in low:
+            candidate = "crouch"
+        if candidate is not None:
+            state = candidate
+            try:
+                stamp = float(line.split()[0])
+            except (ValueError, IndexError):
+                stamp = None
+    return {"name": state, "source": "current_boot_log", "stamp": stamp}
+
+
+def music_files(config):
+    audio = (config or {}).get("audio", {})
+    root = Path(audio.get("allowed_dir", str(Path.home() / "music"))).resolve()
+    files = []
+    if root.is_dir():
+        for file in sorted(root.iterdir()):
+            try:
+                if file.is_file() and file.resolve().parent == root and file.suffix.lower() in (".wav", ".flac", ".ogg", ".mp3", ".m4a"):
+                    files.append({"name": file.name, "size": file.stat().st_size})
+            except OSError:
+                pass
+    return {"enabled": bool(audio.get("enabled")), "directory": str(root), "files": files,
+            "player": audio.get("player", "paplay")}
+
+
+def audio_status():
+    log = Path.home() / "fleet_agent/autostart.log"
+    if not log.is_file():
+        return {"playing": False, "paused": False, "file": None}
+    with log.open("rb") as handle:
+        handle.seek(max(0, log.stat().st_size-512*1024))
+        lines = handle.read().decode("utf-8", "replace").splitlines()
+    last = None
+    for line in lines:
+        try:
+            record = json.loads(line)
+            if record.get("event") in ("audio_playing", "audio_stopped"):
+                last = record
+        except ValueError:
+            pass
+    if not last or last["event"] == "audio_stopped":
+        return {"playing": False, "paused": False, "file": None}
+    try:
+        proc = Path("/proc") / str(int(last["pid"]))
+        command = (proc/"cmdline").read_bytes().decode("utf-8", "replace")
+        state = (proc/"stat").read_text().rsplit(")", 1)[1].strip()[0]
+        alive = last["file"] in command and state != "Z"
+        return {"playing": alive, "paused": alive and state in ("T", "t"),
+                "file": Path(last["file"]).name if alive else None}
+    except (OSError, KeyError, ValueError):
+        return {"playing": False, "paused": False, "file": None}

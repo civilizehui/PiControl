@@ -1,0 +1,14 @@
+{
+  "version": "0.1",
+  "original_date": "2026-10",
+  "summary": "第一版机器人连接、状态监控、动作编排、音乐和日志面板。",
+  "source_snapshot_available": true,
+  "tag": "v0.1",
+  "artifacts": [
+    {
+      "name": "Pi_Control_v0.1_source.zip",
+      "bytes": 246475,
+      "sha256": "5916d5c474ef1259414021260e29c916b39b49e60744944c0f7454aecbeaf07b"
+    }
+  ]
+}
