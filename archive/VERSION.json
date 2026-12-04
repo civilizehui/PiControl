@@ -1,19 +1,19 @@
 {
-  "version": "0.6.4",
+  "version": "0.6.5",
   "original_date": "2026-11-12",
-  "summary": "相机分辨率/帧率独立选择、实际帧率显示，增加键盘启用状态提示。",
+  "summary": "修复相机采集帧率，跨页面保留键盘会话，改进短暂策略错误恢复判断。",
   "source_snapshot_available": false,
-  "tag": "v0.6.4",
+  "tag": "v0.6.5",
   "artifacts": [
     {
-      "name": "PiControl-0.6.4-Windows-x64.exe",
-      "bytes": 16179172,
-      "sha256": "24dfc80e355b094a49313dd634dd4ea9a88f65a53c2fb21efc62b62a0d2efb55"
+      "name": "PiControl-0.6.5-Windows-x64.exe",
+      "bytes": 16183622,
+      "sha256": "d5374be1395004874f0b220ef10754c95e08fab11227345317b912fc1cb516dc"
     },
     {
-      "name": "pi-control_0.6.4_amd64.deb",
-      "bytes": 20174536,
-      "sha256": "9363e31fcc65bc066d638a31b8b1e0e1a5d5e055800c315b9f9c63c9b70df568"
+      "name": "pi-control_0.6.5_amd64.deb",
+      "bytes": 20176314,
+      "sha256": "5ea806e1c31f2d4049ed5b9847804009dbd812c7ce2140f03472668794106563"
     }
   ]
 }
