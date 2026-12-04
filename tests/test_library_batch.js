@@ -1,0 +1,13 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+const storage=new Map(),document={addEventListener:()=>{}};
+const ctx=vm.createContext({localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},document,$:()=>({addEventListener:()=>{}}),toast:()=>{},modalError:e=>{throw e},console});
+vm.runInContext("let actionRobot='one',actionFilter='all';"+fs.readFileSync('web/library.js','utf8')+fs.readFileSync('web/bindings.js','utf8'),ctx);
+vm.runInContext("recordActionUse(['one'],[{kind:'action',action:'a'},{kind:'wait'},{kind:'action',action:'b'}]);recordActionUse(['two'],[{kind:'action',action:'c'}]);recordActionUse(['one'],[{kind:'action',action:'b'}]);",ctx);
+assert.equal(vm.runInContext("recentActions('one').join()",ctx),'b,a');assert.equal(vm.runInContext("recentActions('two').join()",ctx),'c');
+assert.equal(vm.runInContext("actionFilter='recent';libraryFilter([{id:'a'},{id:'b'},{id:'c'}]).map(a=>a.id).join()",ctx),'b,a');
+vm.runInContext("libraryPreferences.favorites.one=['a'];actionFilter='favorites';",ctx);assert.equal(vm.runInContext("libraryFilter([{id:'a'},{id:'b'}]).map(a=>a.id).join()",ctx),'a');
+vm.runInContext("paintBindingEditor=()=>{};bindingContext={actions:[{id:'a'},{id:'b'},{id:'c'}],draft:{a:'X',b:'Y',c:''},result:{editable:true,keys:[{key:'X'},{key:'Y'}],bindings:{a:'X',b:'Y',c:''}},history:[]};changeBinding('a','Y');",ctx);
+assert.equal(vm.runInContext('JSON.stringify(bindingContext.draft)',ctx),'{"a":"Y","b":"X","c":""}');assert.equal(vm.runInContext('bindingChanges().length',ctx),2);
+vm.runInContext("changeBinding('c','X')",ctx);assert.equal(vm.runInContext('JSON.stringify(bindingContext.draft)',ctx),'{"a":"Y","b":"","c":"X"}');
+vm.runInContext("bindingContext.draft=bindingContext.history.pop();bindingContext.draft=bindingContext.history.pop();",ctx);assert.equal(vm.runInContext('bindingChanges().length',ctx),0);
+console.log('Library per-robot favorites/recent ordering and batch swaps/transfers/undo PASS');

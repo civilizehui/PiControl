@@ -1,0 +1,21 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+const events={},nodes={},stops=[];
+for(const id of ['#camera-robot','#camera-status','#camera-device','#camera-view','#camera-resolution','#camera-fps','#camera-image','#camera-placeholder','#camera-badge','[data-camera-list]','[data-camera-start]','[data-camera-stop]'])nodes[id]={dataset:{},removeAttribute:()=>{}};
+const state={robots:[{id:'online',name:'Online',connection:{ssh:true,live:true}},{id:'offline',name:'Offline',connection:{ssh:false,live:false}},{id:'stale',connection:{ssh:true,live:false}}]};
+const ctx=vm.createContext({state,$:s=>nodes[s],online:r=>!!r?.connection?.live,robot:id=>state.robots.find(r=>r.id===id),esc:s=>s,document:{addEventListener:(name,fn)=>(events[name]??=[]).push(fn)},window:{addEventListener:()=>{}},clearTimeout,fetch:async(url)=>stops.push(url),token:'test',view:'camera',performance});
+vm.runInContext(fs.readFileSync('web/camera.js','utf8'),ctx);
+vm.runInContext('paintCamera()',ctx);
+assert.equal(vm.runInContext('cameraResolution',ctx),720);assert.equal(vm.runInContext('cameraFPS',ctx),30);
+assert.equal(nodes['#camera-robot'].value,'online');assert(!nodes['#camera-robot'].innerHTML.includes('Offline'));assert(!nodes['#camera-robot'].innerHTML.includes('stale'));
+vm.runInContext('cameraSession={robot:"online",id:"old-session"};cameraPending=true;cameraDevices=[{device:"/dev/video0"}]',ctx);
+state.robots[0].connection.ssh=false;
+vm.runInContext('paintCamera()',ctx);
+assert.equal(nodes['#camera-robot'].value,'');assert(nodes['#camera-robot'].disabled);assert(nodes['[data-camera-start]'].disabled);assert(nodes['[data-camera-list]'].disabled);assert.equal(stops.length,1);assert.equal(vm.runInContext('cameraSession',ctx),null);
+state.robots[1].connection={ssh:true,live:true};vm.runInContext('paintCamera()',ctx);assert.equal(nodes['#camera-robot'].value,'offline');assert.equal(nodes['[data-camera-list]'].disabled,false);
+let resolve;ctx.api=()=>new Promise(r=>resolve=r);
+const request=events.click[0]({target:{closest:()=>({disabled:false,hasAttribute:n=>n==='data-camera-list'})}});
+state.robots[1].connection.ssh=false;vm.runInContext('paintCamera()',ctx);resolve({devices:[{device:'/dev/stale'}]});
+request.then(()=>{assert.equal(vm.runInContext('cameraDevices.length',ctx),0);console.log('Camera UI: connected-only selection, disconnection cleanup, reconnection and stale response passed');}).catch(e=>{console.error(e);process.exitCode=1});
+
+events.change[0]({target:{id:'camera-resolution',value:'480'}});assert.equal(vm.runInContext('cameraResolution',ctx),480);assert.equal(vm.runInContext('cameraFPS',ctx),30);
+events.change[0]({target:{id:'camera-fps',value:'15'}});assert.equal(vm.runInContext('cameraResolution',ctx),480);assert.equal(vm.runInContext('cameraFPS',ctx),15);

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Pi Control
+Name[zh_CN]=Pi Control 机器人控制面板
+Comment=Local MiniPi robot control panel
+Exec=pi-control
+Icon=pi-control
+Terminal=false
+Categories=Utility;Science;

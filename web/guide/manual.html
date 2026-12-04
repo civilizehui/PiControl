@@ -1,0 +1,130 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pi Control · 完整操作教程</title><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="guide.css"><link rel="stylesheet" href="annotations.css"></head><body><main class="manual-shell"><header><h1>Pi Control 操作教程</h1><p>2026-11-12 · 工作空间完整操作手册</p><p><a href="#overview">01 · 机器人总览</a> · <a href="#actions">02 · 动作库与键位</a> · <a href="#keyboard">03 · 键盘控制与速度档位</a> · <a href="#deploy">04 · 动作部署</a> · <a href="#sequence">05 · 动作编排</a> · <a href="#music">06 · 音乐控制</a> · <a href="#logs">07 · 运行日志</a> · <a href="#camera">08 · 机器人视野</a></p></header><article class="guide-content"><section data-guide-section="overview" id="overview">
+<div class="guide-version">PI CONTROL / 操作手册 / 2026.11.12</div>
+<h2>01 · 机器人总览</h2>
+<p class="guide-note">连接机器人、确认实时反馈、选择输入来源，并进行站立、蹲下与系统模式操作。启动面板不会自动连接或执行动作。</p>
+<h3>语言与字体设置</h3>
+<p>在总览顶部选择中文或English，并通过字体选项选择小90%、标准100%或大125%。默认使用标准100%。选择后立即应用到各面板，并自动保存在当前浏览器。原厂日志、用户动作名和文件路径保留原文。</p>
+<h3>先读懂卡片</h3>
+<p>已连接的机器人自动排在卡片最左侧；连接和断开后自动更新排序，同组保留原有顺序。</p>
+<table><thead><tr><th>区域</th><th>含义与判断</th></tr></thead><tbody><tr><td>SSH / ROS / 控制代理</td><td>三项分别代表远程登录、机器人消息系统、命令代理。SSH 在线不等于运控和代理都就绪。</td></tr><tr><td>输入来源</td><td>“手柄”与“程序”是命令来源；同一台机器人只能有一个有效来源。输入冲突或来源未知时先处理连接。</td></tr><tr><td>电量 / 电压 / 温度</td><td>实时值带有更新时间；离线或过期不应作为当前状态使用。运动要求电量至少25%，25%～50%提示充电。</td></tr><tr><td>姿态 / DEFAULT / PROTECT</td><td>姿态来自关节反馈。DEFAULT是总状态；PROTECT是保护阻尼。总状态、站立姿态、动作准备是三个不同条件。</td></tr><tr><td>动作参考预加载</td><td>加载记录仅供诊断；缺少完成记录本身不拦截动作。明确的参考文件加载失败和真实运控故障仍按各自原因处理。</td></tr></tbody></table>
+<figure><div class="guide-shot"><img src="images/overview.jpg" alt="① 添加机器人；② 每台卡片分别显示状态；③ 站立/蹲下与系统模式；④ 操作教程入口；⑤ 语言与字体设置；⑥ 刷新状态并解除锁定。截图数值只作示例，请以实时卡片为准。" loading="lazy"><span class="guide-pin pin-overview-jpg-1" aria-hidden="true">1</span><span class="guide-pin pin-overview-jpg-2" aria-hidden="true">2</span><span class="guide-pin pin-overview-jpg-3" aria-hidden="true">3</span><span class="guide-pin pin-overview-jpg-4" aria-hidden="true">4</span><span class="guide-pin pin-overview-jpg-5" aria-hidden="true">5</span><span class="guide-pin pin-overview-jpg-6" aria-hidden="true">6</span></div><figcaption>① 添加机器人；② 每台卡片分别显示状态；③ 站立/蹲下与系统模式；④ 操作教程入口；⑤ 语言与字体设置；⑥ 刷新状态并解除锁定。截图数值只作示例，请以实时卡片为准。</figcaption></figure>
+<h3>刷新状态并解除锁定</h3>
+<ol><li>在对应机器人卡片右上角，“已连接”和三个点之间点击刷新箭头图标；悬停可查看用途。按钮不因历史故障或旧任务待核对而禁用。</li><li>等待读取实时状态。系统不会发运动指令或重启运控；要求输入回中、站姿或蹲姿可确认，连续3秒关节稳定且22关节输出完整。</li><li>有仍在执行的任务、键盘控制、部署占用、新错误、过期反馈或缺少原厂循环结束记录时，保留锁定并显示原因。</li><li>通过核对后，历史故障被明确确认；已结束的旧任务记为失败并释放占用，原任务不会继续。</li><li>查看卡片最新状态后再进行新操作。新报错会重新锁定，电量等其他执行条件仍独立检查。刷新并不修复原厂LR/AMP切换程序。</li></ol>
+<h3>动作数据预加载与状态刷新有什么区别</h3>
+<p>预加载指部分BYDMMC动作使用的参考动作数据在运控启动时读入内存；它不是站立、AMP平衡补偿是否开启的指示。面板未读到完成记录，不等于机器人加载失败或仍在加载。站立和动作准备等操作按各自执行条件检查。</p>
+<p>刷新箭头会在机器人端重新订阅实时关节、IMU、状态和控制输入，核对22关节输出及稳定性，并检查运控日志和旧任务。它不只是重画网页，也不会重启机器人、重载模型或重新执行动作；解锁仅在核对通过后发生。</p>
+<h3>自动扫描局域网机器人</h3>
+<ol><li>电脑连接机器人所在的Wi-Fi或网线，在总览点击“扫描机器人”。</li><li>窗口自动扫描当前局域网；多网卡可切换扫描网络。扫描仅覆盖本机接口当前IPv4子网，较大网络限制为当前/24。</li><li>等待几秒，查看IP和真实代理标识。“发现的机器人”代表代理已响应；“其他SSH设备”只代表SSH可达，不能据此确认机器人身份。</li><li>已有机器人点击“连接”；新机器人点击“添加并连接”，自动填写IP和代理标识。已连接的条目不会重复添加。</li><li>首次连接仍需SSH密码或本机私钥，并核对主机指纹。只有SSH响应的设备需手动核对代理标识，不能从IP末段推断。</li><li>返回总览确认实时SSH、ROS与代理反馈。找不到时检查开机、同网段、网络隔离及代理运行情况，再点“重新扫描”。扫描不会执行动作或尝试密码。</li></ol>
+<figure><div class="guide-shot"><img src="images/discovery.jpg" alt="实机扫描结果：① 当前扫描网络；② 已发现的机器人IP及真实代理标识；③ 已连接状态。102的代理标识为robot_139，与IP末段不同。" loading="lazy"><span class="guide-pin pin-discovery-jpg-1" aria-hidden="true">1</span><span class="guide-pin pin-discovery-jpg-2" aria-hidden="true">2</span><span class="guide-pin pin-discovery-jpg-3" aria-hidden="true">3</span></div><figcaption>实机扫描结果：① 当前扫描网络；② 已发现的机器人IP及真实代理标识；③ 已连接状态。102的代理标识为robot_139，与IP末段不同。</figcaption></figure>
+<h3>连接一台机器人：按步骤操作</h3>
+<ol><li>点击右上角“添加机器人”。已保存的机器人直接点卡片上的“连接”。</li><li>填写IP、SSH用户名和实际代理标识。IP为192.168.1.102不代表代理标识是robot_102；例如该机代理标识为robot_139。</li><li>需要时展开高级连接设置。当前机器使用SSH 22、代理48900、SDK目录 /home/nvidia/sim2real_master-feature-master_and_slave；其他机器以实机配置为准。</li><li>点击“保存机器人”，然后点击对应卡片的“连接”。</li><li>输入SSH密码或私钥路径。首次连接核对主机指纹，再点击“信任此指纹并连接”。密码不写入机器人档案。</li><li>等待读到实时反馈，核对SSH、ROS、代理、IP、姿态、电量与输入来源，再开展后续操作。</li></ol>
+<figure><div class="guide-shot"><img src="images/connection.jpg" alt="连接窗口：① 输入SSH密码；② 可选私钥；③ 首次主机会在窗口内显示指纹；④ 提交连接。该图未填写密码。" loading="lazy"><span class="guide-pin pin-connection-jpg-1" aria-hidden="true">1</span><span class="guide-pin pin-connection-jpg-2" aria-hidden="true">2</span><span class="guide-pin pin-connection-jpg-4" aria-hidden="true">4</span></div><figcaption>连接窗口：① 输入SSH密码；② 可选私钥；③ 首次主机会在窗口内显示指纹；④ 提交连接。该图未填写密码。</figcaption></figure>
+<h3>站立、蹲下与系统模式</h3>
+<p>在卡片切到“程序”后，等待实际输入来源核对成功。点击“站立”或“蹲下”会打开任务核对窗口；确认目标、步骤和现场条件后提交。提交后保持在总览，页面内显示任务进度，也可到动作编排查看详细记录。按钮灰色时查看提示，不要反复点击。</p>
+<p>“系统模式”可申请DEFAULT、PROTECT、TEACH或INIT。先确认可靠支撑与现场停机条件，核对当前状态后再申请一次切换。保护退出不表示故障已经排除。TEACH不是示教录制，面板不提供动作录制功能。</p>
+<p>勾选“保留手柄输入”的档案禁止面板切程序和发起运动，仍可监控与操作音乐。需要结束连接时点“连接管理”；运行中或结束待核对的任务可能阻止断开。</p>
+<h3>使用离线机器人助手</h3>
+<p>助手也能解释本项目这台Pi Plus的LR/AMP、22关节、预加载、策略报错、相机深度和坐标等基础问题。回答附核对依据，未确认事项会明确说明；资料是项目知识，不是当前电量或策略的实时读数。问题不明确时，可点击建议问题继续。</p>
+<p>点击任意页面右下角的“机器人助手”。首次使用点击“准备离线助手”，联网下载约812MB模型并校验；后续在本机离线回答。已安装时，打开助手会自动启动模型。空闲5分钟后自动释放模型，下次打开可重新启动。</p>
+<p>输入问题后点击“发送”，或按Enter发送、Shift+Enter换行。回答下方可展开来源说明、查看截图，点击“打开功能页面”或“查看图文教程”继续操作。助手只提供说明，不会代替你执行动作、修改配置或解除锁定。输入框获得焦点时键盘方向输入回中；Esc仍可停止键盘控制。</p>
+<p>知识库随软件版本发布，提问只检索相关条目，不会重新读取整本教程。模型未就绪时仍可查询本地说明；下载失败可重试。对话仅保留在当前页面内存中，清空按钮或刷新页面可清除。问题和回答不发送云端。</p>
+</section>
+<section data-guide-section="actions" id="actions">
+<div class="guide-version">PI CONTROL / 操作手册 / 2026.11.12</div>
+<h2>02 · 动作库与键位</h2>
+<p class="guide-note">查看当前机器人的动作绑定、模型与参考文件，区分可执行动作、未绑定动作和缺失文件。动作名称相同也要按目标机器人核对。</p>
+<p>手柄图按实物正面布局：Y上、X左、B右、A下，左摇杆在左上，十字键在左下，右摇杆在右下；中央大圆键为CENTER，两侧BACK/START，下方TURBO/SHIFT为手柄功能键。</p>
+<figure><div class="guide-shot"><img src="images/controller.jpg" alt="手柄键位图。TURBO和SHIFT仅标注实体位置，不作为机器人动作可分配键位。" loading="lazy"></div><figcaption>手柄键位图。TURBO和SHIFT仅标注实体位置，不作为机器人动作可分配键位。</figcaption></figure>
+<h3>收藏与最近使用</h3>
+<p>手柄图默认折叠，展开状态会保留在当前浏览器。动作卡片突出名称、键位和执行入口，每栏仍独立滚动。点击卡片左上角星标加入或移出收藏；使用“全部动作 / 收藏 / 最近使用”切换筛选，搜索在当前筛选内生效。收藏和最近使用按机器人分别保存在当前浏览器，最近使用最多保留20个已提交执行任务涉及的动作，不表示这些动作都已执行成功。</p>
+<figure><div class="guide-shot"><img src="images/library-compact.jpg" alt="动作库：手柄图默认折叠；星标收藏和最近使用筛选位于列表上方，右侧为批量编辑键位。每栏可独立滚动查看更多动作。" loading="lazy"></div><figcaption>动作库：手柄图默认折叠；星标收藏和最近使用筛选位于列表上方，右侧为批量编辑键位。每栏可独立滚动查看更多动作。</figcaption></figure>
+<h3>找到并核对一个动作</h3>
+<ol><li>进入“动作库与键位”，从机器人下拉框选择已连接且反馈有效的目标；断开的机器人不会出现在列表中。核对顶部手柄单键位置。</li><li>点击“读取实机清单”，获取当前运行配置路径中的动作与文件状态。没有已连接机器人时，列表和搜索不可用，请先到总览连接。</li><li>在搜索框输入中文名称、动作名或组合键。搜索作用于两个完整动作列表。</li><li>左栏是文件齐全且已绑定键位的动作；右栏是文件齐全但未设置键位的动作。每栏独立滚动，最多显示8项；鼠标放到该栏内滚轮查看更多。</li><li>点击动作卡片，查看文件路径、存在状态、键位、动作类型和执行条件。已部署只代表有键位，不能证明动作已在实体机器人验收。</li><li>若按钮可用，点击“执行”，核对目标和现场条件后提交；需要编排时点击“＋编排”。未绑定、文件缺失、循环结束未核对等情况会禁用相关按钮。</li><li>底部“查看缺失文件的动作”集中展示缺失路径；补齐正确文件后重新读取实机清单。</li></ol>
+<figure><div class="guide-shot"><img src="images/actions.jpg" alt="① 选择机器人并搜索；② 已部署列表；③ 未设键位列表；④ 修改或分配键位入口。缺失文件入口在两个列表下方；两个列表分别滚动，不会展开全部动作。" loading="lazy"><span class="guide-pin pin-actions-jpg-1" aria-hidden="true">1</span><span class="guide-pin pin-actions-jpg-2" aria-hidden="true">2</span><span class="guide-pin pin-actions-jpg-3" aria-hidden="true">3</span><span class="guide-pin pin-actions-jpg-4" aria-hidden="true">4</span></div><figcaption>① 选择机器人并搜索；② 已部署列表；③ 未设键位列表；④ 修改或分配键位入口。缺失文件入口在两个列表下方；两个列表分别滚动，不会展开全部动作。</figcaption></figure>
+<figure><div class="guide-shot"><img src="images/wave-warning.jpg" alt="招手风险提示和卡片警示：结束时可能发生原厂LR→AMP输出错误；执行入口保留，仍需满足电量与现场条件。" loading="lazy"></div><figcaption>招手风险提示和卡片警示：结束时可能发生原厂LR→AMP输出错误；执行入口保留，仍需满足电量与现场条件。</figcaption></figure>
+<h3>批量分配、交换、清空和撤销键位</h3>
+<ol><li>连接目标机器人，结束该机器人的键盘控制、任务和部署，在动作库点击“批量编辑键位”。卡片上的修改或分配按钮会打开同一编辑器，并定位该动作。</li><li>核对目标机器人和“原键位”列。用搜索框查找动作或键位；点击“显示全部”恢复整个列表。</li><li>在“新键位”列选择组合键。选择已占用键位会自动交换两个动作的键位；若当前动作未分配键位，原占用动作会变为未分配。更改仅在草稿中，尚未写入机器人。</li><li>点击某行“清空”释放草稿中的键位，再把它分配给另一动作。点击“撤销上一步”逐步退回，或“撤销全部修改”回到打开编辑器时的配置。</li><li>点击“核对变更”，逐项检查动作名称、原键位和新键位；发现问题点击“返回编辑”。关闭带有草稿的窗口时可选择继续编辑或明确放弃。</li><li>核对无误后点击“确认保存全部”。系统校验最终映射和配置版本，自动备份后一次性写入整份配置。冲突、过期配置或写入失败不会逐行保存一部分。</li><li>保存后仅受改键影响的动作显示“待重启”。确保机器人可靠支撑后正常重启机器人，再重新连接、读取清单，确认新配置已生效后使用。</li></ol>
+<figure><div class="guide-shot"><img src="images/bindings-batch.jpg" alt="批量键位编辑器：① 搜索与撤销工具；② 原键位和新键位；③ 单行动作清空；④ 核对变更入口。修改先保留为草稿。" loading="lazy"><span class="guide-pin pin-bindings-batch-jpg-1" aria-hidden="true">1</span><span class="guide-pin pin-bindings-batch-jpg-2" aria-hidden="true">2</span><span class="guide-pin pin-bindings-batch-jpg-3" aria-hidden="true">3</span><span class="guide-pin pin-bindings-batch-jpg-4" aria-hidden="true">4</span></div><figcaption>批量键位编辑器：① 搜索与撤销工具；② 原键位和新键位；③ 单行动作清空；④ 核对变更入口。修改先保留为草稿。</figcaption></figure>
+<figure><div class="guide-shot"><img src="images/bindings-review.jpg" alt="保存前核对动作、原键位和新键位；“返回编辑”可继续调整，“确认保存全部”才会写入配置。此图使用本地临时测试配置。" loading="lazy"></div><figcaption>保存前核对动作、原键位和新键位；“返回编辑”可继续调整，“确认保存全部”才会写入配置。此图使用本地临时测试配置。</figcaption></figure>
+<p>原厂运控在启动时读取动作键位，当前未发现热更新接口。运行中的实体手柄仍使用旧映射，必须重启后再按新键位操作。备份位于动作配置目录的.pi-panel-binding-backups/内；每批修改有独立的时间戳备份目录。</p>
+<h3>执行与完成反馈</h3>
+<p>策略动作需要收到本次执行的完成日志；未确认完成就不会继续后续步骤。招手保留执行和编排入口，但有明确警示：结束切回AMP时可能出现12/20关节输出不一致。定时恢复仍需原厂结束日志和稳定手臂反馈；异常时后续步骤停止，可到总览刷新状态核对结束。其他未确认结束方式的循环动作不开放；某些轨迹只允许单独发送，并显示“输入已发送”，不把它等同于动作完成。</p>
+<p>缺少动作加载完成记录本身不禁止执行。若有明确的文件加载失败、实际运控报错，相关原因仍独立显示。面板不会自动重启运控或重复发送失败动作。</p>
+</section>
+<section data-guide-section="keyboard" id="keyboard">
+<div class="guide-version">PI CONTROL / 操作手册 / 2026.11.12</div>
+<h2>03 · 键盘控制与速度档位</h2>
+<p class="guide-note">键盘区位于动作库内，左边显示准备条件，中间是放大的键位图，右边分别调节移动与转向。档位调节本身不发送运动指令。</p>
+<h3>从静止到键盘控制</h3>
+<ol><li>在总览确认目标在线、DEFAULT、电量与姿态反馈正常，并切到程序独占输入。</li><li>进入动作库，选择同一机器人。如果仍是蹲姿，点击键盘区“站立”，在弹窗核对后执行并等待站稳。</li><li>点击“动作准备”，确认后进入动作运行模式。提交后保留在动作库，等待任务结果和策略日志更新。</li><li>停用键盘时调整“移动速度”和“转向速度”。建议首次使用从“低”档开始；两项互不影响。</li><li>确认现场可安全行走、有人能立即停机，勾选现场条件，再点击“启用键盘”。</li><li>保持页面在前台，用W/S前后、A/D横移、Q/E转向；方向键也可控制前后与横移。需要停止输入时松键或按空格。</li><li>按Esc或“停用键盘”结束控制。切换工作空间面板保留键盘启用状态并清空当前方向输入；进入输入框时暂停方向输入。失焦、打开弹窗或进入后台会停用；改档位前先停用。</li></ol>
+<figure><div class="guide-shot"><img src="images/keyboard.jpg" alt="① 准备状态与策略；② 现场条件和操作按钮；③ 放大键位图；④ 移动速度；⑤ 转向速度。截图仅为界面展示，未启动运动。" loading="lazy"><span class="guide-pin pin-keyboard-jpg-1" aria-hidden="true">1</span><span class="guide-pin pin-keyboard-jpg-2" aria-hidden="true">2</span><span class="guide-pin pin-keyboard-jpg-3" aria-hidden="true">3</span><span class="guide-pin pin-keyboard-jpg-4" aria-hidden="true">4</span><span class="guide-pin pin-keyboard-jpg-5" aria-hidden="true">5</span></div><figcaption>① 准备状态与策略；② 现场条件和操作按钮；③ 放大键位图；④ 移动速度；⑤ 转向速度。截图仅为界面展示，未启动运动。</figcaption></figure>
+<p>键盘控制成功开启后，页面顶部“本机服务在线”和时间之间显示“键盘控制已开启”。切换面板后提示保留，点击提示内“停止 · Esc”或按Esc可结束控制；停用、失焦或断线后提示消失。</p>
+<h3>四档速度如何计算</h3>
+<table><thead><tr><th>档位</th><th>前后轴</th><th>横移轴</th><th>转向轴</th></tr></thead><tbody><tr><td>低</td><td>0.215</td><td>0.393</td><td>0.520</td></tr><tr><td>中</td><td>0.233</td><td>0.396</td><td>0.580</td></tr><tr><td>高</td><td>0.251</td><td>0.399</td><td>0.640</td></tr><tr><td>最大</td><td>0.264</td><td>0.402</td><td>0.700</td></tr></tbody></table>
+<p>移动滑杆共同调节前后与横移；转向滑杆单独调节Q/E。滑杆提供低、中、高、最大四个固定档位，不能停在中间值。默认移动“中”、转向“高”；支持聚焦后用方向键调整。启用键盘后锁定滑杆，修改档位前先停用键盘。</p>
+<p>上表数值是归一化摇杆输入，不是米/秒或度/秒。实际速度受当前LR/AMP策略、滤波、死区、负载和地面影响。横移四档的输入差异较小。首次使用应从低档开始，结合现场效果选择合适档位。</p>
+<p>档位越高，轨道粒子数量按3、6、9、12递增，移动越快、越明显；填色止于滑块中心，最高档采用蓝紫色。系统开启“减少动态效果”时粒子停止运动。视觉效果表示所选档位，不代表机器人已经移动。</p>
+<h3>异常处理</h3>
+<p>“运控曾报告关节输出维数不一致，恢复尚未验证”表示本次启动中发生过真实错误，时间是最后一次错误发生时间；它不是对当前每一帧输出的判断。已识别的短暂策略切换报错，在连续22关节输出与实时反馈恢复后自动解除此次锁定，日志保留；未通过核对、持续报错或初始化失败仍保留锁定。使用总览卡片的“刷新状态并解除锁定”可重新核对实时反馈、输入回中、连续3秒稳定的22关节输出以及旧任务结束记录；通过后仅确认这一次历史故障，新报错仍会锁定。默认AMP配置不能修复招手内部的LR→AMP切换，需原厂修复或采用已验证的替代动作。</p>
+<p>若键盘输入更新中断、输入来源变化、状态过期或电量不足，键盘停止续发并尝试回中。松键回中是撤销方向输入，不代表机械瞬间制动。仍需现场停机方式。</p>
+</section>
+<section data-guide-section="deploy" id="deploy">
+<div class="guide-version">PI CONTROL / 操作手册 / 2026.11.12</div>
+<h2>04 · 动作部署</h2>
+<p class="guide-note">把配套导出的新动作包登记到目标机器人，再按流程重新加载。部署与执行分开：部署不会自动播放新动作。</p>
+<h3>准备动作包</h3>
+<p>最小包包含同名ONNX、策略YAML和参考JSON。三者应来自相同训练任务与适配导出流程；不能只改文件名拼接，也不能从一个权重文件自动补出缺失参考。推荐附带contract、manifest和真实验收说明。当前导入器支持已核对的BYDMMC 119→22接口，目标Orin可构建TensorRT。</p>
+<h3>导入、预检查、部署、加载</h3>
+<ol><li>点击动作部署页右上角“使用文档”，核对最小包结构、文件来源与接口约束。</li><li>在左侧点击“选择ZIP动作包”，或展开本机目录入口填写完整路径。ZIP最大200MB；等到包名称、接口、文件数量与验证标记显示。</li><li>在“已导入的动作包”中选择本次包；右侧选择已连接的目标机器人，可填写中文显示名称。</li><li>点击“上传并预检查”，在下方部署记录查看结果。该步骤不停止运控；失败时按原因补齐后再操作。</li><li>预检查通过后核对自动选择的空余组合键，也可选择其他空位。检查目标文件，旧绑定保留，同名覆盖会被拒绝。</li><li>点击“核对并部署”，先在现场确认初始蹲姿、可靠支撑、有人看护且能停机，再勾选确认并提交。停止运控期间机器人可能失去主动支撑。</li><li>观察构建、验证、登记结果。出现“待重新加载”后，保持可靠支撑，点击“重新加载配置”并再次核对现场条件。</li><li>等待本次运控与动作参考加载的真实完成证据；回到动作库读取清单。TEST_ONLY或未验收标记不会因为部署成功自动消失。实体测试应另行安排。</li></ol>
+<figure><div class="guide-shot"><img src="images/deploy.jpg" alt="① 使用文档；② 导入ZIP或本机目录；③ 选包和查看接口；④ 选择目标与显示名称；⑤ 上传并预检查；⑥ 下方查看部署记录。截图展示空白部署页，不代表已执行部署。" loading="lazy"><span class="guide-pin pin-deploy-jpg-1" aria-hidden="true">1</span><span class="guide-pin pin-deploy-jpg-2" aria-hidden="true">2</span><span class="guide-pin pin-deploy-jpg-3" aria-hidden="true">3</span><span class="guide-pin pin-deploy-jpg-4" aria-hidden="true">4</span><span class="guide-pin pin-deploy-jpg-5" aria-hidden="true">5</span><span class="guide-pin pin-deploy-jpg-6" aria-hidden="true">6</span></div><figcaption>① 使用文档；② 导入ZIP或本机目录；③ 选包和查看接口；④ 选择目标与显示名称；⑤ 上传并预检查；⑥ 下方查看部署记录。截图展示空白部署页，不代表已执行部署。</figcaption></figure>
+<h3>回退与不确定结果</h3>
+<p>部署记录会保存备份位置和目标文件哈希。“回退此次部署”恢复对应事务记录的文件与配置，也需要初始蹲姿和可靠支撑；若该次同时调整了启动行走顺序，回退也会恢复它。断线后显示“结果待核对”时，用“读取原执行结果”，不要重复提交安装。</p>
+<p>TRT构建、加载或推理通过仅代表模型接口可运行，不代表动作稳定。不要用固定等待秒数替代参考预加载完成证据。原厂初始化或关节维数异常会阻止后续动作，应先检查原因。</p>
+</section>
+<section data-guide-section="sequence" id="sequence">
+<div class="guide-version">PI CONTROL / 操作手册 / 2026.11.12</div>
+<h2>05 · 动作编排</h2>
+<p class="guide-note">把站立、准备动作、等待、策略与已支持轨迹组合成序列，分别下发给就绪机器人。默认模板为站立→等3秒→蹲下。</p>
+<p>“执行任务 · 分机器人记录”只显示已连接且反馈有效的机器人，每组三个位置，空位显示“等待添加机器人”。断线后移除该显示框，重新连接后恢复记录；分页按当前连接数量更新，历史记录仍保留。</p>
+<h3>编辑并运行一个序列</h3>
+<ol><li>在顶部下拉框选择已有序列或“新建序列”，填写名称；要保留原序列时先“复制序列”。</li><li>在需要的位置点击“插入步骤”，再从右侧选择站立、蹲下、等待或准备动作；不选择插入点时追加到末尾。</li><li>若加入策略，先从“可编排动作”选择动作，再点击“加入当前序列”；也可从动作库“＋编排”加入。</li><li>调整等待秒数，使用上移/下移按钮或拖动排列步骤，删除不需要的步骤。等待在上一动作确认完成后才开始。</li><li>点击“保存”。保存成功并不代表运行；有运行任务时只尝试更新尚未开始的步骤，已开始步骤锁定。</li><li>在右侧执行目标中勾选机器人。这里只显示程序独占、DEFAULT、电量至少25%、反馈和姿态正常且无占用的目标。</li><li>点击“运行到选中机器人”，核对机器人名称、动作顺序和现场条件后提交。</li><li>在下方按机器人查看任务进度；点击“详情”查看输入释放、姿态确认、等待时长与结束结果。三台为一组，各窗口独立滚动。</li></ol>
+<figure><div class="guide-shot"><img src="images/sequence.jpg" alt="① 选择序列和名称；② 插入与步骤编辑；③ 添加步骤；④ 保存；⑤ 选择执行目标；⑥ 运行与任务记录。" loading="lazy"><span class="guide-pin pin-sequence-jpg-1" aria-hidden="true">1</span><span class="guide-pin pin-sequence-jpg-2" aria-hidden="true">2</span><span class="guide-pin pin-sequence-jpg-3" aria-hidden="true">3</span><span class="guide-pin pin-sequence-jpg-4" aria-hidden="true">4</span><span class="guide-pin pin-sequence-jpg-5" aria-hidden="true">5</span><span class="guide-pin pin-sequence-jpg-6" aria-hidden="true">6</span></div><figcaption>① 选择序列和名称；② 插入与步骤编辑；③ 添加步骤；④ 保存；⑤ 选择执行目标；⑥ 运行与任务记录。</figcaption></figure>
+<h3>任务状态与停止</h3>
+<table><thead><tr><th>状态</th><th>接下来做什么</th></tr></thead><tbody><tr><td>执行中</td><td>观察逐步回报，避免启动冲突任务。</td></tr><tr><td>完成</td><td>动作与等待步骤已按各自判据完成，仍需现场确认效果。</td></tr><tr><td>输入已发送</td><td>仅确认命令发送，不能推断动作已完成。</td></tr><tr><td>失败 / 结束待核对</td><td>查看详情和实际姿态。循环动作如有“核对结束”，只读核对后原任务不继续。</td></tr><tr><td>停止后续</td><td>只停止尚未开始的步骤，不保证取消当前整机动作。</td></tr></tbody></table>
+<p>关闭网页不会停止已在机器人上执行的任务。软件没有独立硬件急停。多机器人是并发下发，不承诺毫秒级同步；任务时间线使用各机器人本机时钟。</p>
+</section>
+<section data-guide-section="music" id="music">
+<div class="guide-version">PI CONTROL / 操作手册 / 2026.11.12</div>
+<h2>06 · 音乐控制</h2>
+<p class="guide-note">向选中的机器人上传和播放音频。音乐目标独立于动作目标，手柄输入模式下也能使用。</p>
+<h3>上传与播放</h3>
+<ol><li>在右侧“音乐播放目标”勾选已连接的机器人，核对目标名称；首次进入不默认全选。</li><li>点击“刷新文件”，查看目标音乐目录中的曲目；列表取当前选中的第一台在线机器人，因此多机都要确认拥有对应文件。</li><li>需要新曲目时点击“上传音乐”，选择WAV、FLAC、OGG、MP3或M4A，单文件最大50MB。</li><li>等待每台上传结果。当前播放器需要时会把MP3/M4A转成可播放格式；上传本身不会播放。</li><li>点击曲目使其成为“已选中”，调整音量，然后点击“播放”。音量随音频命令发送；拖动滑杆本身不代表已经改变机器人音量。</li><li>用暂停、继续或停止按钮控制；核对右侧“各机播放状态”和逐机返回结果，再现场确认扬声器实际有声。</li></ol>
+<figure><div class="guide-shot"><img src="images/music.jpg" alt="① 先选播放目标；② 刷新或上传；③ 选中曲目；④ 播放、暂停、继续、停止及音量；⑤ 查看各机状态。" loading="lazy"><span class="guide-pin pin-music-jpg-1" aria-hidden="true">1</span><span class="guide-pin pin-music-jpg-2" aria-hidden="true">2</span><span class="guide-pin pin-music-jpg-3" aria-hidden="true">3</span><span class="guide-pin pin-music-jpg-4" aria-hidden="true">4</span><span class="guide-pin pin-music-jpg-5" aria-hidden="true">5</span></div><figcaption>① 先选播放目标；② 刷新或上传；③ 选中曲目；④ 播放、暂停、继续、停止及音量；⑤ 查看各机状态。</figcaption></figure>
+<h3>常见情况</h3>
+<p>显示没有目标：先连接机器人，再重新勾选音乐目标。某台失败：检查该机是否有同名曲目、音频功能是否启用及播放器回执。同一内容重复上传会使用一致文件名；文件名可能带内容哈希，以界面实际名称为准。</p>
+<p>播放器状态成功不等于扬声器一定有声；还需检查音量、输出设备与现场听感。音乐停止不等于机器人运动停止。</p>
+</section>
+<section data-guide-section="logs" id="logs">
+<div class="guide-version">PI CONTROL / 操作手册 / 2026.11.12</div>
+<h2>07 · 运行日志</h2>
+<p class="guide-note">集中查看面板连接事件与机器人反馈。日志用于定位发生了什么；任务详情提供更完整的单次动作时间线。</p>
+<h3>排查一次操作失败</h3>
+<ol><li>记录出问题的机器人名称、操作和大致时间，不要立即反复重发。</li><li>进入“运行日志”，在机器人下拉框选择目标，减少无关消息。</li><li>选择“错误”或“提醒”，再用搜索框输入关键词、状态或任务编号。</li><li>按时间核对连接中断、状态改变与任务失败的先后关系；回到总览确认当前反馈是否仍新鲜。</li><li>如涉及动作完成条件，再到动作编排打开对应任务的“详情”，比较输入、姿态和完成日志。</li><li>需要保留记录时点击“导出日志”。导出为JSONL，每行一条事件；导出内容是当前本机保留的日志集合，不只是筛选后显示的行。</li></ol>
+<figure><div class="guide-shot"><img src="images/logs.jpg" alt="① 按机器人筛选；② 搜索关键词；③ 切换级别；④ 导出日志。没有匹配行时请检查筛选，不代表机器人没有发生错误。" loading="lazy"><span class="guide-pin pin-logs-jpg-1" aria-hidden="true">1</span><span class="guide-pin pin-logs-jpg-2" aria-hidden="true">2</span><span class="guide-pin pin-logs-jpg-3" aria-hidden="true">3</span><span class="guide-pin pin-logs-jpg-4" aria-hidden="true">4</span></div><figcaption>① 按机器人筛选；② 搜索关键词；③ 切换级别；④ 导出日志。没有匹配行时请检查筛选，不代表机器人没有发生错误。</figcaption></figure>
+<h3>消息该如何理解</h3>
+<p>“SSH已连接，正在读取实时状态”只表示登录成功。“数据过期”说明不能继续把旧反馈当成实时反馈。“原厂运控输出不可读”需结合实时关节输出和故障记录检查，不能仅由缺少预加载记录推断。键盘事件统一显示“键盘输入已启用”和“键盘输入已停止”；输入中断后需重新启用。</p>
+<p>页面最多保留最近1200条事件用于浏览；本机data/events.jsonl保存追加日志。导出不是机器人全盘日志备份。日志内可能包含局域网地址、任务编号和文件路径，分享前按实际需要检查。</p>
+</section>
+<section data-guide-section="camera" id="camera">
+<div class="guide-version">PI CONTROL / 操作手册 / 2026.11.12</div>
+<h2>08 · 机器人视野</h2>
+<p class="guide-note">按需打开机器人上的USB摄像头，在面板内显示图像。ZED-M摄像头的/dev/video0提供双目图像，/dev/video1为元数据节点，不列为可预览图像设备。</p>
+<h3>开启、切换、关闭画面</h3>
+<ol><li>先在总览连接机器人，进入“机器人视野”，选择要查看的机器人；下拉框仅显示SSH已连接且状态在线的机器人。没有连接时显示提示并禁用读取/预览。</li><li>点击“读取摄像头”，等待枚举完成。如果没有设备，检查USB连接、权限与其他相机程序占用。</li><li>在设备列表选择摄像头。ZED-M会显示设备名称和/dev/video0路径。</li><li>选择“左眼/单目”“右眼”或“双目并排”。普通单目相机只显示自身画面，不会获得额外右眼图像。</li><li>分别选择清晰度720p或480p、帧率30或15 FPS，默认720p与30 FPS。两项可独立组合；预览期间需先关闭预览再调整。</li><li>点击“开启预览”，等待首帧，核对画面左上角的实时标记、实际画面尺寸和下方实际接收帧率。帧率按最近约2秒收到的不同画面统计，刚开始时需等待采样。请以真实画面确认相机朝向。</li><li>切换设备或视角前先点“关闭预览”，修改选项后再次开启。离开此面板或页面转入后台会自动关闭。</li><li>测试结束点击“关闭预览”。断网或浏览器停止请求后，机器人端会在短时租约到期后退出采集并释放设备。</li></ol>
+<figure><div class="guide-shot"><img src="images/camera-settings.png" alt="① 选择机器人并读取摄像头；② 设备；③ 左/右/双目模式；④ 清晰度；⑤ 帧率；⑥ 开启或关闭预览；⑦ 实际尺寸与接收帧率显示位置。清晰度与帧率可独立选择，关闭预览后修改。截图为未开启状态。" loading="lazy"><span class="guide-pin pin-camera-settings-png-1" aria-hidden="true">1</span><span class="guide-pin pin-camera-settings-png-2" aria-hidden="true">2</span><span class="guide-pin pin-camera-settings-png-3" aria-hidden="true">3</span><span class="guide-pin pin-camera-settings-png-4" aria-hidden="true">4</span><span class="guide-pin pin-camera-settings-png-5" aria-hidden="true">5</span><span class="guide-pin pin-camera-settings-png-6" aria-hidden="true">6</span><span class="guide-pin pin-camera-settings-png-7" aria-hidden="true">7</span></div><figcaption>① 选择机器人并读取摄像头；② 设备；③ 左/右/双目模式；④ 清晰度；⑤ 帧率；⑥ 开启或关闭预览；⑦ 实际尺寸与接收帧率显示位置。清晰度与帧率可独立选择，关闭预览后修改。截图为未开启状态。</figcaption></figure>
+<p>当前机器人断线或状态过期后，预览自动停止并从选项移除，设备列表清空；过期请求不会把旧设备结果写回。重新连接后可再次选择。</p>
+<h3>画面规格与边界</h3>
+<p>默认请求720p、30 FPS。ZED-M以2560×720双目图像采集，单眼1280×720；480p档在采集后按比例缩小，保持画面比例，不裁切。普通单目相机请求1280×720或640×480。驱动可能采用较低规格，以预览下方实际尺寸为准。实际接收帧率受设备、编码和网络影响，可能低于所选目标；重复帧不重复计数。只做2D预览，不提供深度测量、目标识别或自主导航。</p>
+<p>相机通过已有SSH会话传输到本机127.0.0.1服务，不在机器人新增对外视频端口，不自动录像、不修改ROS控制话题、不改变运动模式。停止预览会清除页面中的最后一帧；中断时显示错误，避免把旧画面继续标为实时。</p>
+<p>图像可能有网络延迟或丢帧，不能替代现场看护。若“打开失败/被占用”，先正常关闭占用相机的软件再重试；面板不会强制结束其他程序。</p>
+</section></article></main></body></html>

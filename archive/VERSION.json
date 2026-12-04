@@ -1,19 +1,24 @@
 {
-  "version": "0.6.7",
-  "original_date": "2026-11-12",
-  "summary": "扩充机器人基础知识，改进检索、追问、主题切换和含糊问题处理。",
-  "source_snapshot_available": false,
-  "tag": "v0.6.7",
+  "version": "0.7.0",
+  "original_date": "2026-11-13",
+  "summary": "助手理解优化、独立键盘控制通道、并发和任务生命周期管理、内存引用修复。",
+  "source_snapshot_available": true,
+  "tag": "v0.7.0",
   "artifacts": [
     {
-      "name": "PiControl-0.6.7-Windows-x64.exe",
-      "bytes": 47104616,
-      "sha256": "21fce18bf3157e3948ad23e5dc7c1eb2cc3b3ec78512daa56d5a29fde7a624a1"
+      "name": "PiControl-0.7.0-Source.zip",
+      "bytes": 51990690,
+      "sha256": "7a5011dbd8906b4bc99669e946be7214842a8c5b26dab7854afe0ca92a3cee69"
     },
     {
-      "name": "pi-control_0.6.7_amd64.deb",
-      "bytes": 42799064,
-      "sha256": "0a479b6c8b44eb68270181b25a603b4a3f0437d4dc20357953ed95c5dfae6c60"
+      "name": "PiControl-0.7.0-Windows-x64.exe",
+      "bytes": 47577845,
+      "sha256": "de153f56c6a16afb2362ce6bb59dfe390a2b70f950b924b5363e9da49317d37b"
+    },
+    {
+      "name": "pi-control_0.7.0_amd64.deb",
+      "bytes": 43378652,
+      "sha256": "75dda4f377f465fec5e2942d9c353eff810d6ed63983e025f4d4a4d824b83aa7"
     }
   ]
 }

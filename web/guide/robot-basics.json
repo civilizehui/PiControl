@@ -1,0 +1,352 @@
+[
+  {
+    "id": "body",
+    "topic": "overview",
+    "title": "这台MiniPi有多少关节",
+    "title_en": "Joints on this MiniPi",
+    "queries": "机器人型号 自由度 多少电机 几个关节 身体 手臂 双腿 头部 22 12 20 DOF joints motors",
+    "text": "本项目这台机器的运行配置是 Pi Plus（pi_plus）、22个关节：双腿12个、双臂8个、头部2个。每条腿6个、每条手臂4个，头部可左右转和上下俯仰。\n整机22关节、LR策略12维输出、AMP策略20维输出是不同层次，不能把策略维数当成整机电机数量。培训材料中的Pro型号与这台机器配置不同，参数不能直接混用。",
+    "text_en": "The inspected robot uses the Pi Plus (pi_plus) 22-joint configuration: 12 leg joints, 8 arm joints and 2 head joints. Each leg has 6 and each arm has 4. The head has yaw and pitch.\nWhole-body joint count differs from LR’s 12-output and AMP’s 20-output policy dimensions. The Pro model in the training material is not interchangeable with this configuration.",
+    "evidence": [
+      "逐部分讲解 RoboCup 真机程序：本体与空间模型",
+      "真机 pi_plus_22dof_pd_config.yaml 与22关节反馈"
+    ],
+    "level": "实机配置与记录已核对",
+    "reviewed": "2026-11-12",
+    "scope": "本项目已核对的 Pi Plus 22 关节配置；其他机器需重新核对"
+  },
+  {
+    "id": "hardware",
+    "topic": "overview",
+    "title": "这台机器的主控与相机",
+    "title_en": "Computer and camera on the inspected robot",
+    "queries": "主控 芯片 内存 Orin NX Jetson 摄像头型号 ZED-M 双目 硬件 camera hardware memory",
+    "text": "项目实机检查记录为 NVIDIA Orin NX、约16GB内存，配有 ZED-M（ZED Mini）双目相机，通过USB 3连接；运动系统使用ROS1 Noetic。\n“机器人视野”可以取左右眼画面；双目深度需要相应SDK和标定，不能把普通图像预览当成正在输出深度。不同机器人硬件应分别核对。",
+    "text_en": "Project inspection recorded an NVIDIA Orin NX with about 16 GB RAM, a USB 3 ZED-M (ZED Mini) stereo camera, and ROS1 Noetic.\nRobot camera can preview the left/right images. Stereo depth needs the SDK and calibration; an image preview does not imply depth processing is active. Verify hardware separately on other robots.",
+    "evidence": [
+      "评估纯摄像头追踪与避障：实机硬件与深度检查",
+      "逐部分讲解 RoboCup 真机程序：启动配置"
+    ],
+    "level": "实机配置与记录已核对",
+    "reviewed": "2026-11-12",
+    "scope": "本项目已核对的 Pi Plus 22 关节配置；其他机器需重新核对"
+  },
+  {
+    "id": "lr-amp",
+    "topic": "overview",
+    "title": "LR和AMP的区别：是否代表感知开关",
+    "title_en": "LR and AMP are motion policies, not camera switches",
+    "queries": "LR AMP 区别 两种模式 平衡 补偿 感知 不倒 防摔 晃 动作后 稳 走路 策略 balance perception policy",
+    "text": "LR和AMP是这台机器的两条运动控制路径，不是“关闭感知”和“打开感知”两个开关。当前配置中，LR控制双腿12个关节，经/model_output服务获得输出；AMP控制双腿和双臂20个关节，观测包含机身角速度、投影重力、速度目标、关节状态和历史动作。\n两者都涉及机身状态反馈，不能说LR完全没有感知或补偿；AMP也不等于开启摄像头识别，更不能保证不会摔倒。你观察到做动作后更会调整姿态，与返回AMP策略的日志相符，但动作后的状态仍需看实际策略和反馈。",
+    "text_en": "LR and AMP are two motion-control paths, not perception-off/on switches. In the inspected configuration LR controls 12 leg joints using /model_output; AMP controls 20 leg/arm joints using angular velocity, projected gravity, velocity commands, joint states and action history.\nBoth use body-state feedback. LR is not “no sensing”; AMP does not activate camera recognition or guarantee fall prevention. The observed change after an action is consistent with logs returning to AMP, but the actual policy and feedback must be checked.",
+    "evidence": [
+      "真机 lr.yaml 与 amp_pi_plus_20dof.yaml",
+      "本次对话：动作前后姿态调整观察",
+      "0.6.5策略切换日志"
+    ],
+    "level": "实机配置与记录已核对",
+    "reviewed": "2026-11-12",
+    "scope": "本项目已核对的 Pi Plus 22 关节配置；其他机器需重新核对"
+  },
+  {
+    "id": "amp-startup",
+    "topic": "overview",
+    "title": "为什么开机还是LR，做完动作才变AMP",
+    "title_en": "Why startup may use LR before returning to AMP",
+    "queries": "开机 默认 启动 AMP LR 做完动作 才变 第一项 配置 startup boot default amp after action",
+    "text": "启动时选择的walk策略，与动作结束后返回的全身行走策略可能来自不同选择路径。只把动作配置列表里的AMP放前面，不一定改变当前启动程序实际读取的RL配置。\n本项目已沿实际启动文件和ROS参数核对活动 pi_plus_22dof_rl_config.yaml，并把其首个walk策略设为AMP；当时没有重启控制器，不能把“已改文件”说成“下一次开机已经验证”。开机仍为LR时应核对活动路径、启动日志和实际加载策略；不要靠反复招手强行切换。",
+    "text_en": "Startup walk-policy selection and the all-body policy selected after an action can follow different paths. Moving AMP to the front of an action list may not change the RL file actually loaded at startup.\nThe project traced launch parameters to the active pi_plus_22dof_rl_config.yaml and placed AMP first. The controller was not restarted in that check, so the next boot was not verified. If startup is still LR, inspect the active path, startup log and loaded policy rather than repeatedly waving.",
+    "evidence": [
+      "0.6.5 startup-entry.txt、amp-config.json",
+      "本次对话：开机LR、动作后AMP"
+    ],
+    "level": "配置已修改；该次修改后的重启效果待核对",
+    "reviewed": "2026-11-12",
+    "scope": "本项目已核对的 Pi Plus 22 关节配置；其他机器需重新核对"
+  },
+  {
+    "id": "preload",
+    "topic": "overview",
+    "title": "动作参考预加载是什么意思",
+    "title_en": "What action-reference preloading means",
+    "queries": "预加载 未加载 加载完成 unknown 未确认 参考数据 补偿 preload loading reference",
+    "text": "预加载是原厂运控启动时，把部分BYDMMC动作要用的参考动作数据读入内存。它不是AMP是否开启、是否站稳或视觉感知是否运行的指示。\n“未读到完成记录”只表示面板没有足够日志证据；终端输出没有保存也会这样，不等于加载失败。当前面板不会仅因缺少完成记录阻止动作；明确的参考文件加载失败、缺文件和真实运控故障仍分别处理。刷新不会重新执行预加载。",
+    "text_en": "Preloading reads reference-motion data for some BYDMMC actions into memory at controller startup. It does not indicate AMP, stable standing or active vision.\nMissing completion evidence means the panel lacks the log, possibly because terminal output was not saved. It is not proof of failure. The current panel does not block actions solely for missing completion records; explicit load failures, missing files and real controller faults still matter. Refresh does not reload references.",
+    "evidence": [
+      "remote/policy_readiness.py",
+      "刷新与预加载说明、状态文案与动作限制调整"
+    ],
+    "level": "实机配置与记录已核对",
+    "reviewed": "2026-11-12",
+    "scope": "本项目已核对的 Pi Plus 22 关节配置；其他机器需重新核对"
+  },
+  {
+    "id": "switch-errors",
+    "topic": "logs",
+    "title": "motorOutput和updateAction报错该怎样理解",
+    "title_en": "Understanding motorOutput and updateAction errors",
+    "queries": "motorOutput updateAction updateaction 24 报错 异常 错误 原厂 bug 12 20 维数 切换 每次 errors",
+    "text": "项目日志在切换策略附近记录过 motorOutput.target_q 的12/20维不一致，随后出现 updateAction error 1～24，再恢复AMP及RUNNING。用户反馈手柄能连续做这些动作、无明显异常，这是使用观察。\n当前面板只有在错误符合已核对的切换暂态模式，且实时22关节输出、姿态和状态反馈连续恢复时，才确认旧错误恢复；不会删除原始日志。持续报错、输出缺失或姿态异常仍按故障处理，不能因为出现过24条就一概忽略。\n竞态或初始化预热是待厂家确认的可能原因；目前缺少出错实现的完整源码，不能断言厂家bug已修复。",
+    "text_en": "Project logs show a 12/20-dimension motorOutput mismatch near policy transitions, followed by updateAction error 1–24 and recovery to AMP/RUNNING. The user reported repeated gamepad actions without visible problems; that is an observation.\nThe panel only acknowledges a known transient pattern after live 22-joint output, posture and state feedback recover continuously. Raw logs remain. Persistent errors, missing output or abnormal posture remain faults; a 24-line count alone never proves safety.\nA race or initialization warmup is a hypothesis for the vendor to confirm. The relevant full implementation is unavailable; no vendor bug fix is claimed.",
+    "evidence": [
+      "0.6.5客服排查说明及原厂日志",
+      "remote/transition_health.py"
+    ],
+    "level": "日志现象已核对；内部根因待厂家确认",
+    "reviewed": "2026-11-12",
+    "scope": "本项目已核对的 Pi Plus 22 关节配置；其他机器需重新核对"
+  },
+  {
+    "id": "layers",
+    "topic": "overview",
+    "title": "手柄/程序、DEFAULT和LR/AMP有什么区别",
+    "title_en": "Input ownership, system mode and motion policy",
+    "queries": "模式 区别 手柄 程序 DEFAULT PROTECT INIT TEACH LR AMP 状态站立 fsm 5 mode",
+    "text": "这几项属于不同层次：\n• 手柄/程序：谁提供控制输入。\n• DEFAULT/PROTECT/INIT/TEACH：原厂系统模式；已核对版本的/fsm_state=5表示DEFAULT，不表示正在走路或一定站稳。\n• 站立/蹲下、STANDBY/RUNNING：姿态或内部运动阶段。\n• LR/AMP：运动策略。\n因此切成“程序”不等于切到AMP，显示DEFAULT也不等于动作准备完成。TEACH只是示教模式，当前面板没有录制和保存示教动作功能。",
+    "text_en": "These are separate layers:\n• Gamepad/Program selects the input source.\n• DEFAULT/PROTECT/INIT/TEACH are vendor system modes; /fsm_state=5 is DEFAULT in the inspected version, not proof of walking or stable standing.\n• Standing/crouching and STANDBY/RUNNING describe posture or internal motion stages.\n• LR/AMP are motion policies.\nSelecting Program does not select AMP, and DEFAULT does not prove motion preparation completed. TEACH is a mode; the panel does not record/save taught motions.",
+    "evidence": [
+      "模式切换与优化验收",
+      "逐部分讲解 RoboCup 真机程序：控制链路",
+      "remote/system_modes.py"
+    ],
+    "level": "实机配置与记录已核对",
+    "reviewed": "2026-11-12",
+    "scope": "本项目已核对的 Pi Plus 22 关节配置；其他机器需重新核对"
+  },
+  {
+    "id": "prepare",
+    "topic": "actions",
+    "title": "站立与动作准备为什么是两步",
+    "title_en": "Standing and preparing motion are different",
+    "queries": "站着 不走 站立 动作准备 准备行走 RUNNING STANDBY 按键没反应 prepare standing walking",
+    "text": "站立使机器人进入站立姿态；“动作准备”用于进入接受行走输入的运行阶段。站着不代表已经可以行走。已核对的原厂速度回调仅在内部RUNNING阶段接受目标。\n使用键盘时，依次核对程序输入、站立、动作准备、现场条件，再启用键盘。按键无反应时先看页面提示、输入来源和实时反馈，不要直接把速度调到最大。",
+    "text_en": "Standing establishes a standing posture; Prepare motion enters the stage that accepts walking input. The inspected velocity callback only accepts targets while internally RUNNING.\nFor keyboard control check Program input, Stand, Prepare motion and site conditions before enabling the keyboard. If keys do nothing, inspect the page reason, input ownership and fresh feedback before increasing speed.",
+    "evidence": [
+      "逐部分讲解 RoboCup 真机程序：cmdVelCallback",
+      "键盘控制操作教程"
+    ],
+    "level": "实机配置与记录已核对",
+    "reviewed": "2026-11-12",
+    "scope": "本项目已核对的 Pi Plus 22 关节配置；其他机器需重新核对"
+  },
+  {
+    "id": "deadband",
+    "topic": "actions",
+    "title": "为什么之前低档位不能移动",
+    "title_en": "Why low keyboard gears previously could not start",
+    "queries": "低档 不动 30 50 70 90 横移 转向 很慢 死区 滤波 速度 乘法 deadband slow strafe",
+    "text": "之前的档位把已有的低速输入再次乘百分比，输入经原厂换算与滤波后低于死区，被清零，导致低档不动、横移不起步。这是输入映射与原厂死区不匹配，不是机器人只支持最高档。\n现版本为前后、横移、转向分别设置了四档输入，并用已核对的原厂滤波模型验证从零起步。横移阈值接近输入上限，所以四档数值很接近；归一化输入也不是实际米/秒。实机响应仍受策略、地面、姿态和负载影响。",
+    "text_en": "Earlier gears multiplied an already-low command by another percentage. Vendor scaling/filtering then put it below the deadband and cleared it, preventing low-gear or sideways startup. That was an input-mapping mismatch, not a robot limited to maximum gear.\nCurrent forward, strafe and turn gears are independent and checked against the observed filter/deadband model. Strafe values are close because its threshold is near the input limit. Normalized input is not measured speed; actual motion also depends on policy, floor, posture and load.",
+    "evidence": [
+      "键盘档位死区修正",
+      "panel/model.py与web/ui_logic.js"
+    ],
+    "level": "实机配置与记录已核对",
+    "reviewed": "2026-11-12",
+    "scope": "本项目已核对的 Pi Plus 22 关节配置；其他机器需重新核对"
+  },
+  {
+    "id": "camera-depth",
+    "topic": "camera",
+    "title": "双目相机能不能测距",
+    "title_en": "Can this stereo camera measure distance?",
+    "queries": "双目 深度 测距 距离 远近 立体 ZED 左右眼 stereo depth distance camera",
+    "text": "这台ZED-M具备双目测距能力，项目已使用ZED SDK和本机标定采集到有效深度。曾在低分辨率条件下采集30帧、约15帧/秒；这只是那次深度测试，不是720p图像预览的帧率上限。\n普通“机器人视野”显示的是图像，并不自动显示目标距离。要给足球测距，还要定位足球、取有效深度、核对单位和坐标。无效深度不能当成前方空无一物，测试中的区域距离也不是目标精度保证。",
+    "text_en": "The ZED-M can measure stereo depth. Project testing using the ZED SDK and camera calibration captured 30 depth frames at about 15 FPS in a low-resolution mode. That test does not cap 720p image preview at 15 FPS.\nRobot camera displays images, not automatically a target distance. Ball ranging also needs target detection, valid depth, units and coordinates. Invalid depth is not free space, and a regional depth statistic does not establish target accuracy.",
+    "evidence": [
+      "评估纯摄像头追踪与避障：实机深度测试",
+      "机器人视野实现与0.6.5相机测试"
+    ],
+    "level": "实机配置与记录已核对",
+    "reviewed": "2026-11-12",
+    "scope": "本项目已核对的 Pi Plus 22 关节配置；其他机器需重新核对"
+  },
+  {
+    "id": "camera-rate",
+    "topic": "camera",
+    "title": "720p设置30帧为什么曾只有15帧",
+    "title_en": "Why 720p/30 once delivered only 15 FPS",
+    "queries": "720p 30 15 实际 帧率 缓冲 buffer 丢帧 摄像头 限制 fps camera performance",
+    "text": "这台ZED-M的720p图像预览曾被采集缓冲设置限制：实测1个缓冲时约15帧/秒，改为4个缓冲后约30帧/秒，含JPEG编码约29.95，浏览器曾收到约29.9。面板已采用修正。\n这是该机该次测试结果，不是所有网络环境的保证。设置帧率是请求值，“实际帧率”才是浏览器接收值；Wi-Fi、CPU占用、相机被其他程序占用都可能影响画面。清晰度和帧率可分别选择720p/480p、30/15。",
+    "text_en": "On this ZED-M, capture buffering caused about 15 FPS with one buffer. Four buffers reached about 30 FPS, about 29.95 with JPEG and 29.9 received by the browser. The panel includes that fix.\nThis was one device/test, not a network-independent guarantee. Requested FPS differs from received FPS; Wi-Fi, CPU load and other camera users can affect it. Resolution (720p/480p) and FPS (30/15) are independent.",
+    "evidence": [
+      "0.6.5 camera-buffer-comparison.json、camera-live.json"
+    ],
+    "level": "实机配置与记录已核对",
+    "reviewed": "2026-11-12",
+    "scope": "本项目已核对的 Pi Plus 22 关节配置；其他机器需重新核对"
+  },
+  {
+    "id": "autonomy",
+    "topic": "camera",
+    "title": "有摄像头是否就能自动找球和避障",
+    "title_en": "Does having a camera enable autonomous football?",
+    "queries": "自动 找球 踢球 追踪 跟随 导航 避障 绕柱 YOLO 识别 现成 能力 autonomous football tracking obstacle",
+    "text": "不能把“能看到画面”当成已经具备自主踢球或通用避障。完整流程还需要目标识别、测距与坐标转换、任务判断、运动控制和结果反馈。\n项目检查过的绕柱程序使用YOLO识别特定颜色柱子，取左眼图像，结合固定相机姿态的地面投影和预设动作；它不是任意障碍物通用导航。圆形检测足球程序属于另一个独立开发项目，其开发或静态测试结果不代表本面板已提供自主踢球，也不代表通过实机闭环验收。",
+    "text_en": "A camera preview does not establish autonomous football or general obstacle avoidance. Those need detection, ranging, coordinate transforms, task decisions, motion control and feedback.\nThe inspected competition program detects particular colored poles with YOLO using the left image, fixed-pose ground projection and preset movements. It is not general navigation. The circle-based football program is a separate project; development/static tests do not mean this panel provides autonomous kicking or that physical closed-loop tests passed.",
+    "evidence": [
+      "评估纯摄像头追踪与避障：绕柱代码核对及足球开发对话",
+      "逐部分讲解 RoboCup 真机程序：控制链路"
+    ],
+    "level": "能力范围已核对；独立项目状态以其验收为准",
+    "reviewed": "2026-11-12",
+    "scope": "本项目已核对的 Pi Plus 22 关节配置；其他机器需重新核对"
+  },
+  {
+    "id": "coordinates",
+    "topic": "camera",
+    "title": "转头为什么会影响目标的位置",
+    "title_en": "Why turning the head changes target coordinates",
+    "queries": "坐标 相机 机身 头部 抬头 低头 转头 球 图像 中央 前方 TF 标定 optical coordinates",
+    "text": "这台机器的相机装在两轴头部上；转头后，画面中央不一定是身体正前方。像素位置只表示画面中的位置，不能直接当成距离或行走方向。\n需要用相机内参和有效深度得到三维点，再结合安装关系、头部角度和图像对应时刻转换到机身坐标。常用机身轴是前/左/上，光学轴常用右/下/前；实际驱动约定要核对。\n本地完整URDF包含头部与camera_link，但没有显式optical_frame；有URDF文件也不代表TF正在发布。模型零位、硬件读数和光心偏移还需匹配。",
+    "text_en": "The camera is on the two-axis head. After turning the head, image center is not necessarily body-forward. Pixels are not distances or walking directions.\nUse intrinsics and valid depth for a 3D point, then installation geometry, head angles and the image timestamp to transform it to the body frame. Body axes commonly mean forward/left/up; optical axes right/down/forward; verify the driver convention.\nThe supplied full URDF contains the head/camera_link but no explicit optical frame. A URDF does not ensure live TF; zero offsets and optical-center calibration must match.",
+    "evidence": [
+      "逐部分讲解 RoboCup 真机程序：坐标转换",
+      "本地PiPlus_S_12L8A0G2H0W完整URDF"
+    ],
+    "level": "实机配置与记录已核对",
+    "reviewed": "2026-11-12",
+    "scope": "本项目已核对的 Pi Plus 22 关节配置；其他机器需重新核对"
+  },
+  {
+    "id": "urdf",
+    "topic": "overview",
+    "title": "URDF、策略和硬件电机为什么数量或顺序不同",
+    "title_en": "URDF, policies and hardware joint mappings",
+    "queries": "URDF 模型 12 22 自由度 map_index 映射 电机 编号 顺序 关节 零位 手腕 wrist",
+    "text": "URDF描述连杆、关节和几何关系；策略配置描述模型要控制的关节；硬件配置描述通信端口和电机。三者的名称、顺序、方向和零位不能直接等同。\n这台机器整机配置22关节，但主控某个URDF参数指向12关节下肢模型；本地完整模型是22关节。两份模型存在尺寸和安装姿态差异，不只是删掉上半身。该12关节模型在主控内部的完整用途尚未确认。\n硬件标签L_wrist不等于URDF中固定的l_wrist_joint；不同CAN端口可各有1号电机，需要连同端口和映射辨认。",
+    "text_en": "URDF describes links/joints/geometry; policy configuration describes model-controlled joints; hardware configuration identifies ports and motors. Names, order, directions and zero positions are not interchangeable.\nThe robot controls 22 joints while one runtime URDF parameter references a 12-joint lower-body model; the supplied full URDF has 22. Geometry and installation poses also differ. The exact internal use of that lower-body model remains unconfirmed.\nHardware L_wrist is not the fixed URDF l_wrist_joint. Different CAN ports can each have motor ID 1; use port and mapping together.",
+    "evidence": [
+      "逐部分讲解 RoboCup 真机程序：本体模型与硬件配置",
+      "真机PD map_index与本地/真机URDF"
+    ],
+    "level": "实机配置与记录已核对",
+    "reviewed": "2026-11-12",
+    "scope": "本项目已核对的 Pi Plus 22 关节配置；其他机器需重新核对"
+  },
+  {
+    "id": "ros",
+    "topic": "overview",
+    "title": "ROS、节点、话题和cmd_vel在这台机器做什么",
+    "title_en": "ROS nodes, topics and cmd_vel on this robot",
+    "queries": "ROS Noetic 节点 话题 cmd_vel Twist joy_teleop sim2real 主控 接口 程序结构",
+    "text": "这台机器使用ROS1 Noetic。节点是运行中的程序，话题是消息通道。已核对的速度链路为 /joy_teleop → /cmd_vel → /sim2real_master_node。/cmd_vel使用Twist，主控读取前后、横移和转向目标，并不直接表示“踢左脚”。\n主控还接收IMU、关节和电源反馈，再由策略及执行循环生成电机目标。/mtr_output是主控发布的输出信息，不是已确认的外部写入入口。多个程序同时发布速度不会自动保证控制权正确。",
+    "text_en": "This robot uses ROS1 Noetic. Nodes are running programs and topics carry messages. The inspected speed path is /joy_teleop → /cmd_vel → /sim2real_master_node. Twist carries forward/strafe/turn targets, not a “left kick” action.\nThe controller also uses IMU, joint and power feedback before policy/execution loops produce motor targets. /mtr_output is published output, not a verified external command input. Multiple speed publishers do not automatically establish correct ownership.",
+    "evidence": [
+      "逐部分讲解 RoboCup 真机程序：第一、四部分"
+    ],
+    "level": "实机配置与记录已核对",
+    "reviewed": "2026-11-12",
+    "scope": "本项目已核对的 Pi Plus 22 关节配置；其他机器需重新核对"
+  },
+  {
+    "id": "files",
+    "topic": "deploy",
+    "title": "机器人程序、策略模型和动作文件放在哪里",
+    "title_en": "Controller, policy and action files",
+    "queries": "程序 目录 文件 源码 编译 SDK install config policy action_config ONNX RKNN 参考模型",
+    "text": "本项目机器人运控来自 sim2real_master-feature-master_and_slave：启动脚本调用launch；install/lib存放执行程序；install/share/sim2real下的config、policy、action_config、resources分别包含配置、策略、动作注册和模型资源。实际路径以启动参数为准。\n这台机器部署目录缺少出错主控实现的完整src源码，只有编译程序、部分头文件和配置，所以不能直接修复原厂内部切换逻辑。动作也不是一个模型文件就足够，还要匹配策略配置、参考数据、关节和键位；不同导出格式不能只改扩展名互换。",
+    "text_en": "The inspected runtime is sim2real_master-feature-master_and_slave: its script launches ROS; install/lib holds executables; install/share/sim2real config, policy, action_config and resources hold configuration, policies, action registrations and model resources. Active launch parameters decide actual paths.\nThe deployed tree lacks the complete failing controller implementation. Compiled binaries, some headers and configs do not allow a direct source fix. An action needs matching policy configuration, references, joints and binding as well as its model; export formats are not interchangeable by renaming.",
+    "evidence": [
+      "逐部分讲解 RoboCup 真机程序：目录结构",
+      "动作部署与行走修复及部署教程"
+    ],
+    "level": "实机配置与记录已核对",
+    "reviewed": "2026-11-12",
+    "scope": "本项目已核对的 Pi Plus 22 关节配置；其他机器需重新核对"
+  },
+  {
+    "id": "connection",
+    "topic": "overview",
+    "title": "SSH、ROS、代理在线分别代表什么",
+    "title_en": "What SSH, ROS and agent online mean",
+    "queries": "SSH 在线 连接 成功 ROS 代理 程序 手柄 反馈 过期 不能控制 红绿 connected status fresh",
+    "text": "SSH在线只说明电脑能登录机器人；ROS在线说明消息系统可访问；控制代理在线说明命令代理响应。实时反馈还需要持续更新，控制前再核对输入来源、模式、姿态和任务占用。\n所以“已连接”不保证每个动作都能执行，手柄来源也不保证接收器已插好。动作库和视野只列出已连接且反馈有效的机器人；看不到目标时先回总览检查。历史缓存和离线截图不代表当前状态。",
+    "text_en": "SSH online means remote login works; ROS online means the message system is accessible; agent online means the command agent responds. Fresh telemetry, ownership, mode, posture and task occupancy are separate checks.\nConnected does not guarantee an action can run, and Gamepad ownership does not prove a receiver is attached. Action/camera selectors show connected robots with valid feedback. Check Overview if a robot is missing. Cached/offline data is not current state.",
+    "evidence": [
+      "panel/transport.py",
+      "总览与动作选择教程"
+    ],
+    "level": "实机配置与记录已核对",
+    "reviewed": "2026-11-12",
+    "scope": "本项目已核对的 Pi Plus 22 关节配置；其他机器需重新核对"
+  },
+  {
+    "id": "identity",
+    "topic": "overview",
+    "title": "IP地址和robot_139是否是同一个编号",
+    "title_en": "IP address versus agent identity",
+    "queries": "IP 地址 102 104 139 robot_139 标识 身份 同一台 换网络 DHCP identifier",
+    "text": "IP是当前网络地址，robot_139这类名字是机器人代理标识，两者不是同一套编号，不能从IP末段猜代理名。项目中曾出现IP为102或104而代理标识为robot_139的记录；地址会变化，记录不是永久绑定。\n连接时应核对实际代理响应、SSH主机指纹和设备档案。“扫描到SSH”也只证明有SSH服务，不证明一定是机器人。",
+    "text_en": "An IP is a network address; robot_139 is an agent identifier. Do not infer one from the final IP number. Project records include addresses ending in 102 or 104 with agent robot_139; addresses can change and these records are not permanent bindings.\nVerify the actual agent response, SSH host fingerprint and device profile. Discovering an SSH service alone does not establish robot identity.",
+    "evidence": [
+      "本次对话与局域网扫描记录",
+      "模式切换与优化验收：设备身份核对"
+    ],
+    "level": "实机配置与记录已核对",
+    "reviewed": "2026-11-12",
+    "scope": "本项目已核对的 Pi Plus 22 关节配置；其他机器需重新核对"
+  },
+  {
+    "id": "battery",
+    "topic": "overview",
+    "title": "电量百分比和动作条件怎样理解",
+    "title_en": "Battery readings and action checks",
+    "queries": "电池 电量 百分比 续航 换电 低电 电压 温度 25 battery voltage runtime",
+    "text": "面板显示机器人反馈的电量、电压和温度，并附更新时间；过期读数不能当成当前值。现有动作检查要求电量至少25%，25%～50%提示充电，这是面板当前规则，不是厂家电池规格或续航保证。\n换电后应重新连接并核对最新反馈；换电不会自动证明所有策略或动作故障已解决。本项目没有足够资料确认电池额定容量、精确续航、载重上限或所有温度限制，这些需要对应型号的厂家资料。",
+    "text_en": "The panel shows reported battery, voltage and temperature with freshness information. Current motion checks require at least 25% battery and warn at 25–50%; these are panel rules, not manufacturer capacity or endurance specifications.\nAfter changing a battery, reconnect and verify new feedback. Battery replacement does not prove every policy fault is fixed. Rated capacity, exact runtime, payload and all thermal limits require model-specific vendor documentation; this project does not establish them.",
+    "evidence": [
+      "总览教程与动作前置检查"
+    ],
+    "level": "面板规则已核对；额定硬件指标未确认",
+    "reviewed": "2026-11-12",
+    "scope": "本项目已核对的 Pi Plus 22 关节配置；其他机器需重新核对"
+  },
+  {
+    "id": "imu",
+    "topic": "overview",
+    "title": "IMU和摄像头各自负责什么",
+    "title_en": "IMU versus camera sensing",
+    "queries": "IMU 陀螺仪 惯性 重力 姿态 角速度 平衡 视觉 感知 摄像头 传感器",
+    "text": "这台机器的主控接收/imu/data，使用机身姿态、角速度等反馈；当前AMP观测包含角速度与投影重力，LR配置也包含机身状态。摄像头则提供周围环境图像，可供目标识别和测距。\n机身感知与环境视觉是两件事：没有开启相机预览，不等于没有姿态反馈；开启相机也不会自动替换行走策略或使机器人具备避障能力。",
+    "text_en": "The controller receives /imu/data for body-state feedback. AMP observations include angular velocity and projected gravity; LR configuration also uses body state. The camera provides environmental images for detection/ranging.\nBody sensing and environmental vision are different: no preview does not mean no posture feedback, and starting a camera does not replace the walking policy or enable obstacle avoidance.",
+    "evidence": [
+      "真机AMP/LR配置、ROS接口",
+      "逐部分讲解 RoboCup 真机程序：反馈链路"
+    ],
+    "level": "实机配置与记录已核对",
+    "reviewed": "2026-11-12",
+    "scope": "本项目已核对的 Pi Plus 22 关节配置；其他机器需重新核对"
+  },
+  {
+    "id": "camera-ownership",
+    "topic": "camera",
+    "title": "相机被占用或预览突然没有画面",
+    "title_en": "Camera ownership and missing preview",
+    "queries": "相机 占用 黑屏 没画面 SDK 打不开 多程序 预览 冲突 device busy",
+    "text": "面板图像预览和独立ZED深度、识别程序可能争用同一相机。切换到独立视觉程序前，先停止面板预览并确认设备已释放；再启动另一个采集程序。\n没有画面时先检查机器人连接、读取摄像头得到的设备列表、设备占用和页面错误。不要把图像节点与元数据节点混用；本项目检查到ZED-M的video0是图像节点，设备编号在其他启动或机器上可能变化。",
+    "text_en": "Panel preview and separate ZED depth/detection processes may compete for the same device. Stop preview and verify release before starting another capture process.\nFor missing images check connection, Read cameras, device ownership and the reported error. Capture and metadata nodes are different; video0 was the capture node in the project inspection, but numbering may change.",
+    "evidence": [
+      "界面教程与摄像头更新：V4L2核对",
+      "机器人视野实现"
+    ],
+    "level": "实机配置与记录已核对",
+    "reviewed": "2026-11-12",
+    "scope": "本项目已核对的 Pi Plus 22 关节配置；其他机器需重新核对"
+  },
+  {
+    "id": "assistant-boundary",
+    "topic": "overview",
+    "title": "助手知道当前机器人状态吗，会控制机器人吗",
+    "title_en": "Assistant knowledge versus live robot state",
+    "queries": "你知道 当前 实时 正在 状态 电量 策略 哪台 机器人 助手 控制 Qwen Ollama 模型 权重",
+    "text": "机器人助手的Qwen模型运行在电脑上，负责理解提问和选择资料；它不是机器人里的AMP/LR运动策略，也不会直接控制关节。\n知识库保存已核对的配置和排查知识，不是机器人实时遥测。助手只读取连接数量和键盘是否启用的简要概况，不读取当前电量、姿态、策略细节或相机画面；这些请看总览与相应面板。它不会因一句“帮我站起来”而执行动作，也不会自动学习每次聊天并修改权重。",
+    "text_en": "The assistant’s Qwen model runs on the computer to understand questions and select evidence. It is not the robot’s AMP/LR motion policy and never controls joints.\nThe knowledge base is reviewed configuration/diagnostic information, not live telemetry. Only connected count and keyboard-enabled summary are available, not live battery, posture, policy details or images. Use the corresponding panels for those. Asking it to stand does not execute motion; chats do not automatically train its weights.",
+    "evidence": [
+      "panel/assistant.py与panel/app.py：只读概况白名单"
+    ],
+    "level": "实机配置与记录已核对",
+    "reviewed": "2026-11-12",
+    "scope": "本项目已核对的 Pi Plus 22 关节配置；其他机器需重新核对"
+  }
+]

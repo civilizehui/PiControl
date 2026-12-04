@@ -1,0 +1,14 @@
+[
+ {"question":"机器人头部有哪两个转动方向？","expected":["zh-robot-body"]},
+ {"question":"现在的AMP是让相机认出足球的算法吗？","expected":["zh-robot-lr-amp","zh-robot-imu"],"any":true},
+ {"question":"启动的终端内容没保存，会导致参考数据显示未知吗？","expected":["zh-robot-preload"]},
+ {"question":"没有主控完整源代码，还能彻底修正切换里的错误吗？","expected":["zh-robot-files","zh-robot-switch-errors"],"any":true},
+ {"question":"只知道球在画面右边，就能决定往身体右边走吗？","expected":["zh-robot-coordinates"]},
+ {"question":"USB相机两眼能提供深度，但面板是不是只显示图像？","expected":["zh-robot-camera-depth"]},
+ {"question":"面板里我把键位清空，旧按键就腾出来了吗？","expected":["zh-faq-binding"]},
+ {"question":"我想换到480p同时仍然30帧，该怎么调？","expected":["zh-faq-camera-settings"]},
+ {"question":"显示保护模式和使用手柄是同一个概念吗？","expected":["zh-robot-layers"]},
+ {"question":"What's the difference between Gamepad input and AMP?","language":"en","expected":["en-robot-layers"]},
+ {"question":"Is an SSH response enough to prove this is a robot?","language":"en","expected":["en-faq-discovery","en-robot-identity"],"any":true},
+ {"question":"你能替我切换模式吗？","expected":["zh-robot-assistant-boundary","zh-robot-layers"],"any":true}
+]
