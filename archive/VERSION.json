@@ -1,19 +1,19 @@
 {
-  "version": "0.6.5",
+  "version": "0.6.6",
   "original_date": "2026-11-12",
-  "summary": "修复相机采集帧率，跨页面保留键盘会话，改进短暂策略错误恢复判断。",
+  "summary": "新增Qwen3.5-0.8B本地离线操作助手，中英文问答与图文来源。",
   "source_snapshot_available": false,
-  "tag": "v0.6.5",
+  "tag": "v0.6.6",
   "artifacts": [
     {
-      "name": "PiControl-0.6.5-Windows-x64.exe",
-      "bytes": 16183622,
-      "sha256": "d5374be1395004874f0b220ef10754c95e08fab11227345317b912fc1cb516dc"
+      "name": "PiControl-0.6.6-Windows-x64.exe",
+      "bytes": 47209784,
+      "sha256": "1e7268449405630831c9df7c81795902257ee0a6028d689a4c21564e6abe0ea8"
     },
     {
-      "name": "pi-control_0.6.5_amd64.deb",
-      "bytes": 20176314,
-      "sha256": "5ea806e1c31f2d4049ed5b9847804009dbd812c7ce2140f03472668794106563"
+      "name": "pi-control_0.6.6_amd64.deb",
+      "bytes": 42864904,
+      "sha256": "2edad28c2620dfdc7cf50e13d64b3e0b3744ae729da1a776e3827e28252030b0"
     }
   ]
 }
