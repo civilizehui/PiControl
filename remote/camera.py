@@ -10,6 +10,10 @@ import struct
 import sys
 import threading
 import time
+try:
+    from .camera_wire import write_frame
+except ImportError:
+    from camera_wire import write_frame
 
 
 def devices():
@@ -113,8 +117,11 @@ def stream(device, view, resolution=720, fps=30):
             ok, encoded = cv2.imencode('.jpg', frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
             if not ok:
                 raise RuntimeError('画面编码失败')
-            print(json.dumps(dict(jpeg=base64.b64encode(encoded).decode('ascii'),
-                                 width=frame.shape[1], height=frame.shape[0])), flush=True)
+            if os.environ.get('PI_CAMERA_PROTOCOL') == 'binary':
+                write_frame(sys.stdout.buffer, encoded, frame.shape[1], frame.shape[0])
+            else:
+                print(json.dumps(dict(jpeg=base64.b64encode(encoded).decode('ascii'),
+                                     width=frame.shape[1], height=frame.shape[0])), flush=True)
     finally:
         if 'finished' in locals():
             finished.set()

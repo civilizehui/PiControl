@@ -1,7 +1,8 @@
 'use strict';
 let deploymentPackage='',deploymentRobot='',deploymentLabel='',deploymentSignature='';
+let deploymentHistoryPage=null,deploymentHistoryCursor=null,deploymentHistoryLoading=false,deploymentHistoryBoot='',deploymentHistoryGeneration=0;
 function renderDeployments(){
- $('#main').innerHTML=heading('POLICY DELIVERY','把新动作，部署到机器人','导入导出包，核对目标与空余键位，再部署和重新加载。',`<button data-deployment-guide>${icon('info')}使用文档</button>`)+`<div class="deployment-layout"><section class="panel deployment-import"><div class="panel-header"><h2>1 · 导入动作包</h2>${pill('ONNX → TensorRT','green')}</div><p class="section-description">最小包为同名 ONNX、策略 YAML、参考 JSON。推荐附 contract 和验收说明；TRT可在目标Orin自动构建。文件获取方式见右上角“使用文档”。</p><input type="file" id="deployment-file" accept=".zip" hidden><button class="primary" data-package-upload>${icon('upload')}选择ZIP动作包</button><details class="local-package"><summary>使用本机现有动作目录</summary><div class="form-field"><label for="package-path">完整目录路径</label><input type="text" id="package-path" placeholder="例如 /home/civilize/Pi_Workplace/my_action"></div><button data-package-local>读取目录</button></details><div class="form-field"><label for="deployment-package">已导入的动作包</label><select id="deployment-package"></select></div><div id="package-summary"></div></section><section class="panel deployment-target"><div class="panel-header"><h2>2 · 选择机器人并预检查</h2></div><div class="form-field"><label for="deployment-robot">部署到</label><select id="deployment-robot"></select></div><div class="form-field"><label for="deployment-label">动作显示名称</label><input type="text" id="deployment-label" value="${esc(deploymentLabel)}" placeholder="可填写中文名称"></div><p class="section-description">预检查不会停止运控。软件从实际运行目录读取配置，只分配已核对且空余的组合键，保留所有已有动作绑定。部署完成后需重新加载配置。</p><button class="primary" data-deployment-prepare>上传并预检查</button><div id="deployment-form-state" role="status"></div></section></div><section class="deployment-jobs"><div class="section-row"><h2>3 · 部署记录与加载</h2><span class="section-description">逐台反馈 · 页面关闭不撤销机器人端任务</span></div><div id="deployment-jobs"></div></section>`;
+ $('#main').innerHTML=heading('POLICY DELIVERY','把新动作，部署到机器人','导入导出包，核对目标与空余键位，再部署和重新加载。',`<button data-deployment-guide>${icon('info')}使用文档</button>`)+`<div class="deployment-layout"><section class="panel deployment-import"><div class="panel-header"><h2>1 · 导入动作包</h2>${pill('ONNX → TensorRT','green')}</div><p class="section-description">最小包为同名 ONNX、策略 YAML、参考 JSON。推荐附 contract 和验收说明；TRT可在目标Orin自动构建。文件获取方式见右上角“使用文档”。</p><input type="file" id="deployment-file" accept=".zip" hidden><button class="primary" data-package-upload>${icon('upload')}选择ZIP动作包</button><details class="local-package"><summary>使用本机现有动作目录</summary><div class="form-field"><label for="package-path">完整目录路径</label><input type="text" id="package-path" placeholder="例如 /home/civilize/Pi_Workplace/my_action"></div><button data-package-local>读取目录</button></details><div class="form-field"><label for="deployment-package">已导入的动作包</label><select id="deployment-package"></select></div><div id="package-summary"></div></section><section class="panel deployment-target"><div class="panel-header"><h2>2 · 选择机器人并预检查</h2></div><div class="form-field"><label for="deployment-robot">部署到</label><select id="deployment-robot"></select></div><div class="form-field"><label for="deployment-label">动作显示名称</label><input type="text" id="deployment-label" value="${esc(deploymentLabel)}" placeholder="可填写中文名称"></div><p class="section-description">预检查不会停止运控。软件从实际运行目录读取配置，只分配已核对且空余的组合键，保留所有已有动作绑定。部署完成后需重新加载配置。</p><button class="primary" data-deployment-prepare>上传并预检查</button><div id="deployment-form-state" role="status"></div></section></div><section class="deployment-jobs"><div class="section-row"><h2>3 · 部署记录与加载</h2><span class="section-description">逐台反馈 · 页面关闭不撤销机器人端任务</span></div><div id="deployment-history-nav"></div><div id="deployment-jobs"></div></section>`;
  deploymentSignature='';paintDeployments();
 }
 function paintDeployments(){
@@ -16,7 +17,14 @@ function paintDeployments(){
  const p=packages.find(p=>p.id===deploymentPackage);
  $('#package-summary').innerHTML=p?`<div class="package-facts"><strong>${esc(p.name)}</strong><p>${esc(p.algorithm)} · ${p.observations} → ${p.outputs} · ${number(p.duration,2)}秒参考</p><p>${p.files.length}个文件 · ${p.has_onnx?'目标机构建TRT':'目标机验证已有TRT'}</p>${pill(p.validation.includes('TEST')?'测试版 · 尚未完整验收':p.validation,p.validation.includes('TEST')?'amber':'')}<p class="section-description">实体动作验收：${esc(p.hardware_validation==='not_performed'?'尚未进行':p.hardware_validation)}；导入和部署不会自动执行动作。</p></div>`:'<div class="empty">导入后显示文件与接口检查结果。</div>';
  $('[data-deployment-prepare]').disabled=!p||!deploymentRobot||!robot(deploymentRobot)?.connection.fresh||robot(deploymentRobot)?.control_busy;
- const jobs=(state.deployments||[]).slice().reverse(),signature=JSON.stringify(jobs);
+ if(deploymentHistoryBoot!==state.boot_id){deploymentHistoryGeneration++;deploymentHistoryPage=null;deploymentHistoryCursor=null;deploymentHistoryBoot=state.boot_id;}
+ const current=state.deployments||[],currentById=new Map(current.map(j=>[j.id,j]));
+ const active=current.filter(j=>!['prepared','installed','reloaded','rolled_back','failed'].includes(j.state));
+ const rows=deploymentHistoryPage===null?current:[...active,...deploymentHistoryPage.map(j=>currentById.get(j.id)||j)];
+ const jobs=[...new Map(rows.map(j=>[j.id,j])).values()].sort((a,b)=>b.created-a.created||b.id.localeCompare(a.id)),signature=JSON.stringify(jobs);
+ const cursor=deploymentHistoryPage===null?state.deployments_cursor:deploymentHistoryCursor;
+ const historyNav=`${deploymentHistoryPage!==null?'<button data-deployment-latest>返回最新记录</button>':''}${cursor?`<button data-deployment-older ${deploymentHistoryLoading?'disabled':''}>${deploymentHistoryLoading?'正在读取…':'查看更早记录'}</button>`:''}`;
+ if($('#deployment-history-nav').dataset.signature!==historyNav){$('#deployment-history-nav').innerHTML=historyNav;$('#deployment-history-nav').dataset.signature=historyNav;}
  if(deploymentSignature===signature)return;deploymentSignature=signature;
  const selectedKeys=new Map($$('[data-deployment-key]').map(e=>[e.dataset.deploymentKey,e.value]));
  $('#deployment-jobs').innerHTML=jobs.map(j=>{
@@ -36,7 +44,7 @@ async function showDeploymentGuide(){
 }
 $('#modal').addEventListener('close',()=>$('#modal').classList.remove('deployment-guide-modal'));
 function deploymentReview(id,operation){
- const j=state.deployments.find(j=>j.id===id);if(!j)return;
+ const j=state.deployments.find(j=>j.id===id)||deploymentHistoryPage?.find(j=>j.id===id);if(!j)return;
  const titles={apply:'核对动作部署',rollback:'回退此次部署',restart:'重新加载运控配置'},key=$(`[data-deployment-key="${id}"]`)?.value||j.plan?.key;
  modal(titles[operation],`<p class="subtitle">${esc(robotName(j.robot))} · ${esc(j.name)}</p>${operation==='apply'?`<p>将写入新动作文件和登记配置，分配空余键位 <b>${esc(key.toUpperCase())}</b>。已有动作和键位保留。</p>${j.plan?.walking?.can_patch?'<label class="ready-check"><input id="deploy-prefer-amp" type="checkbox" checked>启动时优先使用已安装的AMP行走策略，替代LR（与本次部署一起备份）</label>':''}`:''}<div class="modal-warning">${operation==='restart'?'会按预检查时记录的原有启动命令加载配置。请保持初始蹲姿和可靠支撑。':'此操作需要停止原有运控和自动拉起它的启动器，停止期间机器人会失去主动支撑。请先恢复初始蹲姿并使用可靠支撑。'} 不自动执行新动作。</div><label class="ready-check"><input id="deploy-site-ready" type="checkbox">已确认初始蹲姿、可靠支撑、有人看护并可立即停机</label>`,`<button class="primary" data-deployment-confirm="${esc(id)}" data-operation="${operation}" data-key="${esc(key||'')}" disabled>${operation==='apply'?'开始部署':titles[operation]}</button>`);
  $('#deploy-site-ready').onchange=e=>$('[data-deployment-confirm]').disabled=!e.target.checked;
@@ -49,7 +57,7 @@ document.addEventListener('click',async e=>{
   if(b.hasAttribute('data-package-local')){b.disabled=true;try{await loadPackage(await api('/api/deployments/import-local',{path:$('#package-path').value}));}finally{b.disabled=false;}}
   if(b.hasAttribute('data-deployment-prepare')){b.disabled=true;await api('/api/deployments/prepare',{package:deploymentPackage,robot:deploymentRobot,label:$('#deployment-label').value});toast('已开始上传和预检查');await refresh();paintDeployments();}
   for(const operation of ['apply','restart','rollback']){const id=b.dataset['deployment'+operation[0].toUpperCase()+operation.slice(1)];if(id)deploymentReview(id,operation);}
-  if(b.dataset.deploymentConfirm){b.disabled=true;await api('/api/deployments/'+b.dataset.deploymentConfirm+'/'+b.dataset.operation,{key:b.dataset.key,stop_ready:true,prefer_amp:$('#deploy-prefer-amp')?.checked===true});closeModal();toast('任务已提交，部署记录将逐步更新');await refresh();paintDeployments();}
+  if(b.dataset.deploymentConfirm){b.disabled=true;await api('/api/deployments/'+b.dataset.deploymentConfirm+'/'+b.dataset.operation,{key:b.dataset.key,stop_ready:true,prefer_amp:$('#deploy-prefer-amp')?.checked===true});deploymentHistoryGeneration++;deploymentHistoryPage=null;deploymentHistoryCursor=null;closeModal();toast('任务已提交，部署记录将逐步更新');await refresh();paintDeployments();}
   if(b.dataset.deploymentReconcile){await api('/api/deployments/'+b.dataset.deploymentReconcile+'/reconcile',{});await refresh();paintDeployments();}
  }catch(error){toast(error.message,'error');b.disabled=false;}
 });
@@ -63,4 +71,20 @@ document.addEventListener('change',async e=>{
   if(e.target.id==='deployment-package'){deploymentPackage=e.target.value;paintDeployments();}
   if(e.target.id==='deployment-robot'){deploymentRobot=e.target.value;paintDeployments();}
  }catch(error){toast(error.message,'error');}
+});
+
+document.addEventListener('click',async event=>{
+ const button=event.target.closest('button');if(!button||button.disabled)return;
+ if(button.hasAttribute('data-deployment-latest')){deploymentHistoryGeneration++;deploymentHistoryPage=null;deploymentHistoryCursor=null;paintDeployments();}
+ if(button.hasAttribute('data-deployment-older')&&!deploymentHistoryLoading){
+  const cursor=deploymentHistoryPage===null?state.deployments_cursor:deploymentHistoryCursor;
+  if(!cursor)return;
+  const boot=state.boot_id,generation=++deploymentHistoryGeneration;deploymentHistoryLoading=true;paintDeployments();
+  try{
+   const response=await fetch('/api/deployments?before='+encodeURIComponent(cursor),{cache:'no-store'});
+   const result=await response.json();if(!response.ok)throw new Error(result.error||'读取历史失败');
+   if(state.boot_id===boot&&generation===deploymentHistoryGeneration){deploymentHistoryPage=result.deployments;deploymentHistoryCursor=result.next_cursor;}
+  }catch(error){toast(error.message,'error');}
+  finally{deploymentHistoryLoading=false;paintDeployments();}
+ }
 });

@@ -218,28 +218,39 @@ class Session:
                 sftp.rename(temp, path)
 
     def upload_music(self, name, content):
+        return self.upload_music_file(name, io.BytesIO(content))
+
+    def upload_music_file(self, name, content):
         self.require_fresh()
         name = music_filename(name)
+        def digest(stream):
+            value=hashlib.sha256()
+            for chunk in iter(lambda:stream.read(64*1024),b''):value.update(chunk)
+            return value.hexdigest()
+        content.seek(0)
+        content_hash=digest(content)
+        content.seek(0)
         music = self.rpc("music-list")
         if not music["enabled"]:
             raise RuntimeError("机器人未启用音乐功能")
         root = music["directory"]
-        stem = Path(name).stem[:90]+"_"+hashlib.sha256(content).hexdigest()[:16]
+        stem = Path(name).stem[:90]+"_"+content_hash[:16]
         target = root+"/"+stem+Path(name).suffix.lower()
         with self.sftp() as sftp:
             if sftp.normalize(root) != root:
                 raise RuntimeError("音乐白名单目录异常")
             try:
                 with sftp.open(target, "rb") as handle:
-                    existing = handle.read()
-                if hashlib.sha256(existing).digest() != hashlib.sha256(content).digest():
+                    existing = digest(handle)
+                if existing != content_hash:
                     raise RuntimeError("同名音频内容不同，未覆盖已有文件")
             except IOError:
                 staging = root+"/.pi-upload-"+uuid.uuid4().hex+".part"
                 try:
                     with sftp.open(staging, "wb") as handle:
                         handle.set_pipelined(True)
-                        handle.write(content)
+                        for chunk in iter(lambda:content.read(64*1024),b''):
+                            handle.write(chunk)
                     # Standard SFTP rename refuses to replace a concurrently
                     # published file. Readers see the file only after close.
                     sftp.rename(staging, target)

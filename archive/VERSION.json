@@ -1,24 +1,24 @@
 {
-  "version": "0.8.0",
+  "version": "0.8.1",
   "original_date": "2026-11-21",
-  "summary": "新增内嵌远程编辑器、终端、Git、调试、扩展和TCP端口转发。",
+  "summary": "优化相机二进制传输、分块上传、日志写入、动作包处理和部署历史分页。",
   "source_snapshot_available": true,
-  "tag": "v0.8.0",
+  "tag": "v0.8.1",
   "artifacts": [
     {
-      "name": "PiControl-0.8.0-Source.zip",
-      "bytes": 52268868,
-      "sha256": "302a34be2d7ec166c5c12e701098cec433255a63f271496330e7e25be7c91ce5"
+      "name": "PiControl-0.8.1-Source.zip",
+      "bytes": 52640725,
+      "sha256": "23be3111e6d60725c130f605e5e656a515c81fa8126b124f7edfd25ad2e7cc31"
     },
     {
-      "name": "PiControl-0.8.0-Windows-x64.exe",
-      "bytes": 47338768,
-      "sha256": "75a23f6b6b394c44df2452467f304ef250ee31b92af7c072624cb45a2fc93dbc"
+      "name": "PiControl-0.8.1-Windows-x64.exe",
+      "bytes": 47347103,
+      "sha256": "de7981e758b5d08115a3081e1bb86b4fdbcdb39b25c8c86e5059c714294abf41"
     },
     {
-      "name": "pi-control_0.8.0_amd64.deb",
-      "bytes": 43110580,
-      "sha256": "8b2fa37aed370a864abf270be269b17b88cbd0e7add329c7a39fffb22283893f"
+      "name": "pi-control_0.8.1_amd64.deb",
+      "bytes": 43140596,
+      "sha256": "744a8c02ae02aa58ebe643fa2fed3415064137cf4db1a0e808f1f0503a60388a"
     }
   ]
 }

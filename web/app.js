@@ -42,20 +42,22 @@ async function api(path,body,raw=false){const response=await fetch(apiURL(path),
 async function refresh(full=true){
  if(polling)return; polling=true;
  try{
-  let res=await fetch(full?'/api/state':'/api/live?logs_after='+(state.log_cursor||0),{cache:'no-store'});
+  let res=await fetch(full?'/api/state':'/api/live?logs_after='+(state.log_cursor||0)+(state.deployments_revision===undefined?'':'&deployments_after='+state.deployments_revision),{cache:'no-store'});
   if(!res.ok)throw new Error('本机服务连接中断');let next=await res.json();
   if(!full&&(next.boot_id!==state.boot_id||next.robots.some(r=>r.connection.metadata_revision!==robot(r.id)?.connection?.metadata_revision))){
    if(next.boot_id!==state.boot_id){stopKeyboard('服务已重新启动');applyBootstrap(await(await fetch('/api/bootstrap')).json());ownerReceipts.clear();}
    res=await fetch('/api/state',{cache:'no-store'});if(!res.ok)throw new Error('读取配置失败');next=await res.json();full=true;
   }
   const previous=state;
+  const previousTasks=new Map(previous.tasks.map(t=>[t.id,t]));
+  const previousRobots=new Map(previous.robots.map(r=>[r.id,r]));
   if(!full){
    const tasks=await Promise.all(next.tasks.map(async t=>{
-    const old=previous.tasks.find(x=>x.id===t.id);
+    const old=previousTasks.get(t.id);
     if(t.event_revision!==old?.event_revision){try{const response=await fetch('/api/tasks/'+encodeURIComponent(t.id),{cache:'no-store'});if(response.ok)return(await response.json()).task;}catch{}}
     return {...t,events:old?.events||[]};
    }));
-   state={...previous,...next,robots:next.robots.map(r=>({...r,connection:{...r.connection,metadata:previous.robots.find(x=>x.id===r.id)?.connection.metadata}})),tasks,logs:[...previous.logs,...next.logs].slice(-1200)};
+   state={...previous,...next,robots:next.robots.map(r=>({...r,connection:{...r.connection,metadata:previousRobots.get(r.id)?.connection.metadata}})),tasks,logs:[...previous.logs,...next.logs].slice(-1200)};
   }else state=next;
   state.robots.forEach(r=>{
    r.name='Pi Plus·'+r.host.split('.').at(-1);

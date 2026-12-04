@@ -6,6 +6,8 @@ import shlex
 import threading
 import time
 import uuid
+import math
+import heapq
 from .model import save_json
 from .packages import Packages
 
@@ -15,15 +17,43 @@ class Deployments:
     def __init__(self,app):
         self.app=app;self.packages=Packages(app.store.directory);self.file=app.store.directory/'deployments.json';self.lock=threading.RLock()
         self.jobs=json.loads(self.file.read_text(encoding="utf-8")) if self.file.exists() else []
+        self.revision=0
         for job in self.jobs:
             if job['state']=='reloaded':job['phase']='已重新加载原有运控；实时状态见机器人总览'
             if job['state'] not in TERMINAL:job.update(state='unknown',error='服务已重启，请核对机器人端结果；不会重发部署')
     def persist(self):
-        with self.lock:save_json(self.file,self.jobs)
+        with self.lock:
+            # Clients must see changed in-memory state even if a disk write
+            # fails; this revision is not an acknowledgement of durability.
+            self.revision+=1
+            save_json(self.file,self.jobs)
     def snapshots(self):
         with self.lock:
-            jobs=[j for j in self.jobs if j['state'] in TERMINAL][-30:]+[j for j in self.jobs if j['state'] not in TERMINAL]
-            return copy.deepcopy(sorted(jobs,key=lambda j:j['created']))
+            jobs=heapq.nlargest(30,(j for j in self.jobs if j['state'] in TERMINAL),key=lambda j:(j['created'],j['id']))+[j for j in self.jobs if j['state'] not in TERMINAL]
+            return copy.deepcopy(sorted(jobs,key=lambda j:(j['created'],j['id'])))
+    def live_snapshot(self,known_revision=None):
+        with self.lock:
+            busy={j['robot'] for j in self.jobs if j['state'] not in TERMINAL}
+            result={'deployments_revision':self.revision}
+            if known_revision!=self.revision:
+                result['deployments']=self.snapshots()
+                terminal=[j for j in result['deployments'] if j['state'] in TERMINAL]
+                oldest=min(terminal,key=lambda j:(j['created'],j['id'])) if terminal else None
+                has_older=oldest and any(j['state'] in TERMINAL and (j['created'],j['id'])<(oldest['created'],oldest['id']) for j in self.jobs)
+                result['deployments_cursor']=str(oldest['created'])+','+oldest['id'] if has_older else None
+            return busy,result
+    def history(self,before,limit=30):
+        try:
+            stamp,identifier=before.split(',',1)
+            stamp=float(stamp)
+            if not math.isfinite(stamp) or not identifier or len(identifier)>80:raise ValueError()
+        except (ValueError,AttributeError):raise ValueError('部署历史游标无效')
+        if type(limit) is not int or not 1<=limit<=50:raise ValueError('历史页大小无效')
+        with self.lock:
+            rows=sorted((j for j in self.jobs if j['state'] in TERMINAL and (j['created'],j['id'])<(stamp,identifier)),key=lambda j:(j['created'],j['id']),reverse=True)
+            page=rows[:limit]
+            cursor=str(page[-1]['created'])+','+page[-1]['id'] if len(rows)>limit else None
+            return {'deployments':copy.deepcopy(page),'next_cursor':cursor}
     def get(self,identifier):
         with self.lock:
             job=next((j for j in self.jobs if j['id']==identifier),None)
@@ -98,17 +128,24 @@ class Deployments:
                         with s.open(job['remote']+'/events_'+job['run_id']+'.jsonl','rb') as f:f.seek(offset);raw=f.read(65536);offset+=len(raw)
                     except IOError:raw=b''
                     buffer+=raw
+                    changed=False
                     while b'\n' in buffer:
                         line,buffer=buffer.split(b'\n',1)
                         if not line:continue
                         try:r=json.loads(line)
                         except ValueError:r={'text':line.decode('utf-8','replace')[:600]}
-                        if r.get('type')=='progress':job['phase']=r['text']
-                        job['logs'].append(r.get('text') or r.get('message') or ('完成' if r.get('type')=='result' else str(r)[:600]));job['logs']=job['logs'][-100:]
+                        with self.lock:
+                            if r.get('type')=='progress':job['phase']=str(r['text'])[:16384]
+                            text=r.get('text') or r.get('message') or ('完成' if r.get('type')=='result' else str(r)[:600])
+                            job['logs'].append(str(text)[:16384]);job['logs']=job['logs'][-100:]
+                        changed=True
+                    # A producer without line breaks must not grow the panel's
+                    # read buffer indefinitely. Completion still uses result.json.
+                    if len(buffer)>65536:buffer=buffer[-65536:]
                     try:
                         with s.open(result_file) as f:result=json.loads(f.read())
                     except IOError:result=None
-                with self.lock:self.persist()
+                if changed and not result:self.persist()
                 if result:
                     if not result['ok']:raise ValueError(result['error'])
                     data=result['result']

@@ -51,7 +51,13 @@ class ControlChannelTests(unittest.TestCase):
         hdr = {'X-Pi-Token': 'test', 'Origin': f'http://127.0.0.1:{self.server.server_port}'}
         hdr.update(headers or {})
         try:
-            conn.request(method, path, json.dumps(data) if method == 'POST' else None, hdr)
+            try:
+                conn.request(method, path, json.dumps(data) if method == 'POST' else None, hdr)
+            except BrokenPipeError:
+                # The bounded server may send its 503 and close before the
+                # separate body write. Still require a real, parseable response;
+                # a broken pipe by itself never counts as an overload response.
+                pass
             response = conn.getresponse()
             return response.status, dict(response.headers), response.read()
         finally:

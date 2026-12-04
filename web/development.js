@@ -71,7 +71,7 @@ function loginDevelopment(){
 }
 
 async function pollDevelopment(){
- if(developmentPolling||developmentSubmitting||!token)return;
+ if(developmentPolling||developmentSubmitting||!token||(view!=='development'&&!developmentActive()))return;
  developmentPolling=true;
  try{developmentState=await api('/api/development/status');paintDevelopment();}
  catch(error){if($('#development-message')){$('#development-phase').textContent='开发连接状态待确认';$('#development-message').textContent=error.message;}}

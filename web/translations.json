@@ -750,5 +750,8 @@
   "首次连接，请与设备管理员核对 SSH 主机指纹：": "First connection: verify the SSH host fingerprint with the device administrator:",
   "指纹一致，继续连接": "Fingerprint matches, continue",
   "v0.8.0 · 预览版": "v0.8.0 · Preview",
-  "开发连接状态待确认": "Development connection status is unconfirmed"
+  "开发连接状态待确认": "Development connection status is unconfirmed",
+  "查看更早记录": "View older records",
+  "返回最新记录": "Back to latest records",
+  "正在读取…": "Loading…"
 }

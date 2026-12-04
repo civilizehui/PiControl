@@ -88,6 +88,9 @@ class App:
         self.log_id = 0
         self.lock = threading.RLock()
         self.log_file_lock = threading.Lock()
+        self.log_file = None
+        self.log_file_size = 0
+        self.log_closed = False
         self.persist_lock = threading.Lock()
         self.control_operations = set()
         self.keyboards = {}
@@ -147,16 +150,37 @@ class App:
         # Disk serialization is separate from the global state lock. IDs/timestamps
         # remain authoritative if independent writers arrive out of order.
         with self.log_file_lock:
+            if self.log_closed:
+                return
             path = self.store.directory / 'events.jsonl'
             encoded = (json.dumps(record, ensure_ascii=False) + '\n').encode('utf-8')
-            if path.exists() and path.stat().st_size + len(encoded) > self.LOG_SEGMENT_BYTES:
+            if self.log_file is None:
+                self.log_file_size = path.stat().st_size if path.exists() else 0
+            if self.log_file_size + len(encoded) > self.LOG_SEGMENT_BYTES:
+                if self.log_file is not None:
+                    self.log_file.__exit__(None, None, None)
+                    self.log_file = None
                 for index in range(self.LOG_BACKUPS, 0, -1):
                     source = path if index == 1 else path.with_name('events.%d.jsonl' % (index - 1))
                     target = path.with_name('events.%d.jsonl' % index)
                     if source.exists():
                         source.replace(target)
-            with path.open('ab') as handle:
-                handle.write(encoded)
+                self.log_file_size = 0
+            if self.log_file is None:
+                # Unbuffered writes keep the existing visibility guarantee;
+                # reuse the handle without a queue, worker or shutdown backlog.
+                self.log_file = path.open('ab', buffering=0)
+            try:
+                pending = memoryview(encoded)
+                while pending:
+                    written = self.log_file.write(pending)
+                    if not written: raise OSError('日志写入未完成')
+                    self.log_file_size += written
+                    pending = pending[written:]
+            except BaseException:
+                self.log_file.__exit__(None, None, None)
+                self.log_file = None
+                raise
 
     def get_session(self, identifier):
         session = self.sessions.get(identifier)
@@ -164,8 +188,9 @@ class App:
             raise ValueError("请先连接该机器人")
         return session
 
-    def state(self, light=False, logs_after=0):
+    def state(self, light=False, logs_after=0, deployments_after=None):
         robots = []
+        deployment_robots,deployment_state=self.deployments.live_snapshot(deployments_after if light else None)
         with self.lock:
             profiles = list(self.store.robots)
             sessions = dict(self.sessions)
@@ -183,7 +208,7 @@ class App:
             actions = ((metadata or {}).get("inventory") or {}).get("actions", [])
             if light and connection.get("status"):
                 connection["status"] = {k:v for k,v in connection["status"].items() if k!="logs"}
-            deployment_busy = self.deployments.busy(profile["id"])
+            deployment_busy = profile["id"] in deployment_robots
             busy = profile["id"] in self.control_operations or deployment_busy
             keyboard = self.keyboards.get(profile["id"])
             keyboard_status = keyboard.status() if keyboard else {"active":False}
@@ -201,7 +226,7 @@ class App:
         visible_tasks = [t for t in tasks if t["state"] in TERMINAL][-100:]+[t for t in tasks if t["state"] not in TERMINAL]
         result = {"robots": robots, "tasks": sorted(visible_tasks,key=lambda t:t.get("created",0)), "logs": logs, "log_cursor": log_cursor,
                   "boot_id": self.boot_id, "version": VERSION}
-        result['deployments'] = self.deployments.snapshots()
+        result.update(deployment_state)
         if not light:
             result.update(sequences=self.store.sequences, reference_actions=self.reference, reference_date="2026-10-14")
             result['packages'] = self.deployments.packages.list()
@@ -557,6 +582,11 @@ class App:
             self._development.close()
         if self._assistant is not None:
             self._assistant.close()
+        with self.log_file_lock:
+            self.log_closed = True
+            if self.log_file is not None:
+                self.log_file.__exit__(None, None, None)
+                self.log_file = None
 
     @property
     def development(self):

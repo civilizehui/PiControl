@@ -9,6 +9,7 @@ import secrets
 import sys
 import shutil
 import threading
+import tempfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
@@ -143,10 +144,18 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/api/assistant/status':
             return self.reply(self.server.app.assistant.status())
         if path == "/api/live":
-            after = parse_qs(urlparse(self.path).query).get("logs_after", ["0"])[0]
+            query=parse_qs(urlparse(self.path).query)
+            after = query.get("logs_after", ["0"])[0]
             if not after.isdigit() or len(after) > 20:
                 return self.reply({"error": "日志游标无效"}, 400)
-            return self.reply(self.server.app.state(light=True, logs_after=int(after)))
+            revision=query.get('deployments_after',[None])[0]
+            if revision is not None and (not revision.isdigit() or len(revision)>20):
+                return self.reply({'error':'部署游标无效'},400)
+            return self.reply(self.server.app.state(light=True, logs_after=int(after),deployments_after=int(revision) if revision is not None else None))
+        if path == '/api/deployments':
+            query=parse_qs(urlparse(self.path).query)
+            try:return self.reply(self.server.app.deployments.history(query.get('before',[''])[0],int(query.get('limit',['30'])[0])))
+            except ValueError as exc:return self.reply({'error':str(exc)},400)
         if path.startswith("/api/tasks/"):
             with self.server.app.lock:
                 task = self.server.app.tasks.get(path.rsplit("/", 1)[-1])
@@ -206,21 +215,27 @@ class Handler(BaseHTTPRequestHandler):
             maximum = min(maximum, getattr(self.server, 'body_limit', maximum))
             if length < 0 or length > maximum:
                 raise ValueError("请求内容超过大小限制（%s KB）" % (maximum//1024))
+            if path==['api','deployments','upload'] or is_audio:
+                name=parse_qs(route.query).get('name',[''])[0]
+                with tempfile.TemporaryFile(mode='w+b') as upload:
+                    remaining=length
+                    while remaining:
+                        chunk=self.rfile.read(min(64*1024,remaining))
+                        if not chunk:raise ValueError('请求未完整接收，请重试')
+                        upload.write(chunk);remaining-=len(chunk)
+                    upload.seek(0)
+                    if not is_audio:
+                        return self.reply(app.deployments.packages.import_zip_file(name,upload))
+                    session=app.get_session(path[2])
+                    result=session.upload_music_file(name,upload)
+                with session.lock:
+                    session.metadata['music']=result['music']
+                    session.metadata_changed()
+                app.log('info','音频已上传：'+result['name'],path[2])
+                return self.reply(result)
             raw = self.rfile.read(length)
             if len(raw) != length:
                 raise ValueError("请求未完整接收，请重试")
-            if path==['api','deployments','upload']:
-                name=parse_qs(route.query).get('name',[''])[0]
-                return self.reply(app.deployments.packages.import_zip(name,raw))
-            if len(path) == 5 and path[:2] == ["api", "robots"] and path[3:] == ["music", "upload"]:
-                name = parse_qs(route.query).get("name", [""])[0]
-                session = app.get_session(path[2])
-                result = session.upload_music(name, raw)
-                with session.lock:
-                    session.metadata["music"] = result["music"]
-                    session.metadata_changed()
-                app.log("info", "音频已上传："+result["name"], path[2])
-                return self.reply(result)
             body = json.loads(raw or b"{}")
             if not isinstance(body, dict):
                 raise ValueError("请求内容必须是JSON对象")

@@ -9,6 +9,8 @@ import shutil
 import stat
 import uuid
 import zipfile
+import copy
+import threading
 import yaml
 from .model import save_json
 
@@ -36,7 +38,7 @@ def portable_zip_path(name):
     return path
 
 
-def inspect_folder(folder):
+def inspect_folder(folder, hash_files=True):
     folder=Path(folder)
     policies=[]
     for path in list(folder.glob('*.yaml'))+list(folder.glob('*.yml')):
@@ -61,32 +63,48 @@ def inspect_folder(folder):
         try:contract=json.loads((folder/'contract.json').read_text(encoding="utf-8"))
         except (ValueError,UnicodeError) as exc:raise ValueError('contract.json无法读取') from exc
         if not isinstance(contract,dict):raise ValueError('contract.json需要为对象')
-    return dict(name=name,algorithm=config['algorithm'],observations=119,outputs=22,engine='TensorRT',has_onnx=(folder/(name+'.onnx')).is_file(),frames=contract.get('frames'),duration=round(duration,3),validation=contract.get('validation_status','未提供验收说明'),hardware_validation=contract.get('hardware_motion_validation','未声明'),files=[dict(name=p.name,size=p.stat().st_size,sha256=file_sha256(p)) for p in sorted(folder.iterdir()) if p.is_file()])
+    return dict(name=name,algorithm=config['algorithm'],observations=119,outputs=22,engine='TensorRT',has_onnx=(folder/(name+'.onnx')).is_file(),frames=contract.get('frames'),duration=round(duration,3),validation=contract.get('validation_status','未提供验收说明'),hardware_validation=contract.get('hardware_motion_validation','未声明'),files=[dict(name=p.name,size=p.stat().st_size,sha256=file_sha256(p) if hash_files else None) for p in sorted(folder.iterdir()) if p.is_file()])
 
 
 class Packages:
-    def __init__(self,directory):self.root=Path(directory)/'packages';self.root.mkdir(parents=True,exist_ok=True)
+    def __init__(self,directory):
+        self.root=Path(directory)/'packages';self.root.mkdir(parents=True,exist_ok=True)
+        self.cache={};self.cache_lock=threading.Lock()
     def list(self):
-        return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(self.root.glob('*/package.json'),key=lambda p:p.stat().st_mtime,reverse=True)[:50]]
+        paths=sorted(((p,p.stat()) for p in self.root.glob('*/package.json')),key=lambda row:row[1].st_mtime_ns,reverse=True)[:50]
+        with self.cache_lock:
+            fresh={}
+            for path,info in paths:
+                key=(str(path),info.st_mtime_ns,info.st_size)
+                fresh[key]=self.cache[key] if key in self.cache else json.loads(path.read_text(encoding='utf-8'))
+            self.cache=fresh
+            return copy.deepcopy(list(fresh.values()))
     def folder(self,identifier):
         if not re.fullmatch('[a-f0-9]{24}',str(identifier)):raise ValueError('动作包编号无效')
         folder=self.root/identifier
         if not (folder/'package.json').is_file():raise ValueError('动作包不存在')
         return folder
     def get(self,identifier):return json.loads((self.folder(identifier)/'package.json').read_text(encoding="utf-8"))
-    def finish(self,identifier,folder):
+    def finish(self,identifier,folder,move=False):
         result=inspect_folder(folder);result.update(id=identifier)
         target=self.root/identifier;target.mkdir()
         try:
-            shutil.copytree(folder,target/'source'/result['name'])
+            if move:
+                (target/'source').mkdir()
+                shutil.move(str(folder),str(target/'source'/result['name']))
+            else:shutil.copytree(folder,target/'source'/result['name'])
             save_json(target/'package.json',result);return result
         except BaseException:
             shutil.rmtree(target,ignore_errors=True);raise
     def import_zip(self,filename,raw):
         if not filename.lower().endswith('.zip') or not raw or len(raw)>MAX_ZIP:raise ValueError('请选择200MB以内的ZIP动作包')
+        return self.import_zip_file(filename,io.BytesIO(raw))
+    def import_zip_file(self,filename,stream):
+        stream.seek(0,2);size=stream.tell();stream.seek(0)
+        if not filename.lower().endswith('.zip') or not 0<size<=MAX_ZIP:raise ValueError('请选择200MB以内的ZIP动作包')
         identifier=uuid.uuid4().hex[:24];temp=self.root/('.incoming-'+identifier);temp.mkdir()
         try:
-            with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            with zipfile.ZipFile(stream) as archive:
                 entries=archive.infolist()
                 if len(entries)>1000 or sum(i.file_size for i in entries)>MAX_EXPANDED:raise ValueError('动作包展开过大或文件数量超过1000')
                 seen=set()
@@ -104,10 +122,10 @@ class Packages:
             candidates=[p.parent for p in temp.rglob('*.yaml') if p.parent==temp or p.parent.parent==temp]
             roots=[]
             for candidate in set(candidates):
-                try:inspect_folder(candidate);roots.append(candidate)
+                try:inspect_folder(candidate,hash_files=False);roots.append(candidate)
                 except ValueError:pass
             if len(roots)!=1:raise ValueError('ZIP需要包含一个完整动作目录：同名ONNX/TRT、YAML、JSON；支持外包一层目录')
-            return self.finish(identifier,roots[0])
+            return self.finish(identifier,roots[0],move=True)
         except (zipfile.BadZipFile,RuntimeError) as exc:raise ValueError('ZIP动作包无法读取：'+str(exc)) from exc
         finally:shutil.rmtree(temp,ignore_errors=True)
     def import_local(self,path):
@@ -120,5 +138,5 @@ class Packages:
             files=[p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in EXTENSIONS]
             if sum(p.stat().st_size for p in files)>MAX_EXPANDED:raise ValueError('动作包过大')
             for p in files:shutil.copy2(p,temp/p.name)
-            return self.finish(identifier,temp)
+            return self.finish(identifier,temp,move=True)
         finally:shutil.rmtree(temp,ignore_errors=True)

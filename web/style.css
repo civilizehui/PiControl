@@ -128,3 +128,5 @@ dialog.binding-batch-modal{width:min(960px,calc(100vw - 32px));max-width:960px}.
 .head-control-actions>label{display:flex;align-items:center;gap:8px;margin-right:auto;font-size:calc(13px * var(--font-scale,1.14))}
 @media(prefers-reduced-motion:reduce){.head-following .head-measured-thumb{transition:none}}
 @media(max-width:760px){.head-sliders{grid-template-columns:1fr;gap:24px}.head-control-actions>label{flex-basis:100%}}
+
+#deployment-history-nav{display:flex;gap:8px;margin:12px 0}#deployment-history-nav:empty{display:none}

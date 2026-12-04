@@ -1,11 +1,12 @@
 """Bounded, leased JPEG preview through the existing authenticated SSH session."""
-import base64
 import json
+import os
 import re
 import shlex
 import threading
 import time
 import uuid
+from remote.camera_wire import read_frame
 
 
 class Camera:
@@ -53,6 +54,7 @@ class Camera:
             self.ready.clear()
             try:
                 self.stdin, out, err = self.session.client.exec_command(
+                    ('PI_CAMERA_PROTOCOL=json ' if os.environ.get('PI_PANEL_CAMERA_PROTOCOL') == 'json' else 'PI_CAMERA_PROTOCOL=binary ')+
                     self.command()+' --device '+shlex.quote(device)+' --view '+shlex.quote(view)+' --resolution '+str(resolution)+' --fps '+str(fps), timeout=10)
                 self.channel = out.channel
                 self.channel.settimeout(10)
@@ -73,23 +75,16 @@ class Camera:
     def read(self, identifier, out):
         try:
             while True:
-                line = out.readline(2*1024*1024)
-                if not line:
+                frame = read_frame(out)
+                if frame is None:
                     break
-                if len(line) >= 2*1024*1024:
-                    raise RuntimeError('相机帧超出预览大小限制')
-                record = json.loads(line)
-                if record.get('error'):
-                    raise RuntimeError(record['error'])
-                jpeg = base64.b64decode(record['jpeg'], validate=True)
-                if not jpeg.startswith(b'\xff\xd8') or not jpeg.endswith(b'\xff\xd9'):
-                    raise RuntimeError('相机帧格式无效')
+                jpeg, width, height = frame
                 with self.lock:
                     if self.id != identifier:
                         return
                     self.jpeg, self.stamp = jpeg, time.monotonic()
                     self.sequence += 1
-                    self.dimensions = (int(record.get('width', 0)), int(record.get('height', 0)))
+                    self.dimensions = (width, height)
                     self.changed.notify_all()
                     self.ready.set()
         except Exception as exc:
