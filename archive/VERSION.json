@@ -1,19 +1,19 @@
 {
-  "version": "0.6.2",
+  "version": "0.6.3",
   "original_date": "2026-11-12",
-  "summary": "动作收藏与最近使用、批量改键、交换、清空和撤销；手柄示意图与字号调整。",
+  "summary": "字体在0.6.2基础上缩小5%，清理操作教程中的迁移和开发过程说明。",
   "source_snapshot_available": false,
-  "tag": "v0.6.2",
+  "tag": "v0.6.3",
   "artifacts": [
     {
-      "name": "PiControl-0.6.2-Windows-x64.exe",
-      "bytes": 16069865,
-      "sha256": "1edea7e59a2b53264d44b2b4841ac4a9d2bc62d1ab7545c6145f4216a31eb42b"
+      "name": "PiControl-0.6.3-Windows-x64.exe",
+      "bytes": 16064707,
+      "sha256": "a2635303ee185959015928a19d6b08f14e9a81d269f619e2cc861748666f78ce"
     },
     {
-      "name": "pi-control_0.6.2_amd64.deb",
-      "bytes": 20072418,
-      "sha256": "02fd33b9fe85345394108ad8cf5d110a656d7d1702994bdc625e09a7d88d0d4f"
+      "name": "pi-control_0.6.3_amd64.deb",
+      "bytes": 20068968,
+      "sha256": "a847711196f992217e2dae0171b134499bf14c93677d7e75b3d7218b67108c92"
     }
   ]
 }
