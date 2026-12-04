@@ -1,14 +1,19 @@
 {
-  "version": "0.5.1",
-  "original_date": "2026-10-23",
-  "summary": "增加部署使用文档、动作预加载状态和故障锁定，调整键盘方向输入。",
-  "source_snapshot_available": true,
-  "tag": "v0.5.1",
+  "version": "0.6.0",
+  "original_date": "2026-11-12",
+  "summary": "架构和性能整理，增加Windows x64与Ubuntu 24.04 amd64发行包。",
+  "source_snapshot_available": false,
+  "tag": "v0.6.0",
   "artifacts": [
     {
-      "name": "Pi_Control_v0.5.1_source.zip",
-      "bytes": 2295986,
-      "sha256": "183ff198cff12aa85c8dd780640479d245280add7067a533ac172dd35513e3dc"
+      "name": "PiControl-0.6.0-Windows-x64.exe",
+      "bytes": 15377917,
+      "sha256": "3f154cdd97c99078c39f89f75fca3bf89e15d841a35bc1a59ae78072f3217713"
+    },
+    {
+      "name": "pi-control_0.6.0_amd64.deb",
+      "bytes": 19444872,
+      "sha256": "16b04f2eee1b4c2cb140597af571047a1f47eab7855a3d2bcdc09a58d8408a99"
     }
   ]
 }
