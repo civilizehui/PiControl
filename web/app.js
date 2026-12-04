@@ -6,12 +6,13 @@ const clone = v => JSON.parse(JSON.stringify(v));
 const uid = () => crypto.randomUUID().replaceAll('-','').slice(0,12);
 const icons = {overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',actions:'M4 4h16v16H4z M8 8h8 M8 12h5 M8 16h8',sequence:'M4 5h6v5H4z M14 14h6v5h-6z M7 10v7h7 M10 7h7v7',music:'M9 18V5l11-2v13 M9 8l11-2 M9 18a3 3 0 1 1-3-3c1.6 0 3 1.3 3 3 M20 16a3 3 0 1 1-3-3c1.6 0 3 1.3 3 3',logs:'M5 3h14v18H5z M9 7h6 M9 11h6 M9 15h4',plus:'M12 5v14 M5 12h14',robot:'M8 6h8v6H8z M12 2v4 M5 10v7 M19 10v7 M8 14h8v5H8z M9 19v3 M15 19v3',link:'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2 M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2',arrow:'M5 12h14 M13 6l6 6-6 6',search:'M21 21l-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',wait:'M12 8v5l3 2 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',play:'M8 5l12 7-12 7z',pause:'M8 5v14 M16 5v14',stop:'M6 6h12v12H6z',up:'M6 14l6-6 6 6',down:'M6 10l6 6 6-6',trash:'M4 6h16 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7',refresh:'M20 8V3l-3 3 M4 16v5l3-3 M20 8a8 8 0 0 0-14-3 M4 16a8 8 0 0 0 14 3',check:'M5 12l4 4L20 5',close:'M6 6l12 12 M6 18L18 6',info:'M12 11v6 M12 7v.1 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',upload:'M12 16V3 M7 8l5-5 5 5 M4 16v5h16v-5',save:'M4 3h14l3 3v15H3V3z M7 3v6h10V3 M7 21v-8h10v8',copy:'M9 9h12v12H9z M15 9V3H3v12h6'};
 function icon(name){return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[name]||icons.robot}"></path></svg>`;}
-const labels = {overview:'机器人总览',actions:'动作库与键位',sequence:'动作编排',music:'音乐控制',logs:'运行日志'};
+const labels = {overview:'机器人总览',actions:'动作库与键位',deploy:'动作部署',sequence:'动作编排',music:'音乐控制',logs:'运行日志'};
 const ownerLabels = {agent:'程序',gamepad:'手柄',conflict:'输入冲突',unknown:'未知'};
 const poseLabels = {stand:'站立',crouch:'蹲姿',transition:'关节运动中',unknown:'姿态待确认'};
 const fsmLabels={0:'INIT · 初始',1:'ERROR · 故障',2:'DEFAULT候选',3:'CUSTOM候选',4:'REMOTE候选',5:'DEFAULT',6:'CUSTOM · 自定义',7:'REMOTE · 关节遥控',8:'PROTECT',9:'校准候选',10:'正在校准',11:'校准成功',12:'校准失败',13:'TEACH候选',14:'TEACH · 示教',15:'DEVELOP候选',16:'DEVELOP · 开发'};
 const ctrlLabels = {standby:'站立待机',running:'动作运行模式',upper_body:'上肢轨迹运行',crouch:'蹲姿保持',protected:'保护阻尼',initial:'初始待选择',teaching:'示教控制',teaching_candidate:'示教待确认',other:'其他控制模式',unknown:'待确认'};
-let state = {robots:[],sequences:[],tasks:[],logs:[],reference_actions:[]};
+icons.deploy=icons.upload;
+let state = {packages:[],deployments:[],robots:[],sequences:[],tasks:[],logs:[],reference_actions:[]};
 const ownerPending=new Map(), ownerReceipts=new Map(); let taskPage=0;
 let navSignature='', token='', view='overview', selected=new Set(), musicTargets=new Set();
 let actionRobot='', actionFilter='all', actionSearch='', chosenAction='', inventorySignature='';
@@ -62,7 +63,8 @@ async function refresh(full=true){
   else if(view==='actions'){
    const sig=[actionRobot,robot(actionRobot)?.connection?.metadata?.inventory?.config_hash,online(robot(actionRobot)),motionHint(robot(actionRobot)),state.robots.map(r=>r.id).join(',')].join(':');
    if(sig!==inventorySignature&&!keyboardIsActive()){inventorySignature=sig;renderActions();}else{paintActionButtons();paintKeyboard();}
-  }else if(view==='sequence'){paintTasks();paintLocked();paintTargets();}
+  }else if(view==='deploy')paintDeployments();
+  else if(view==='sequence'){paintTasks();paintLocked();paintTargets();}
   else if(view==='logs')paintLogs();
   else if(view==='music'){paintMusicStatus();paintTargets();}
   checkKeyboardState();
@@ -88,6 +90,7 @@ function motionHint(r){
 function controlNotice(r){
  const l=live(r);
  if(ownerPending.has(r.id))return '正在切换到'+ownerLabels[ownerPending.get(r.id)]+'输入…';
+ if(r.deployment_busy)return '动作部署或结果待核对，运动已锁定';
  if(r.control_busy)return '控制切换中，等待反馈';
  if(r.keyboard?.active)return '键盘控制中 · 松键回中';
  if(r.gamepad_only)return '保留手柄输入 · 已禁止本面板程序运动';
@@ -135,7 +138,7 @@ function controllerSvg(){return `<svg class="controller-map" viewBox="0 0 860 26
 function renderActions(){
  const r=robot(actionRobot)||state.robots[0];if(r)actionRobot=r.id;
  inventorySignature=[actionRobot,r?.connection?.metadata?.inventory?.config_hash,online(r),motionHint(r),state.robots.map(x=>x.id).join(',')].join(':');
- $('#main').innerHTML=heading('MOTION LIBRARY','动作库与手柄映射','先认识单独键位，再按机器人查看动作部署。',`<button data-refresh-inventory ${!online(r)?'disabled':''}>${icon('refresh')}读取实机清单</button>`)+
+ $('#main').innerHTML=heading('MOTION LIBRARY','动作库与手柄映射','先认识单独键位，再按机器人查看动作部署。',`<button data-nav="deploy">${icon('upload')}部署新动作</button><button data-refresh-inventory ${!online(r)?'disabled':''}>${icon('refresh')}读取实机清单</button>`)+
  `<section class="panel controller-panel"><div class="panel-header"><h2>手柄键位图</h2>${pill('单键位置','green')}</div><div id="controller-visual">${controllerSvg()}</div><div class="controller-notes"><span><b>LT / RT</b> 背部左右扳机</span><span><b>LB / RB</b> 上沿左右肩键</span><span><b>L / R</b> 左右摇杆按下</span><span><b>BACK / START</b> 中间两侧功能键</span></div></section>
  <div class="tools action-tools"><select id="action-robot" aria-label="动作来源机器人">${state.robots.map(x=>`<option value="${esc(x.id)}" ${x.id===actionRobot?'selected':''}>${esc(x.name)}</option>`).join('')}</select><div class="search-box">${icon('search')}<input id="action-search" type="text" value="${esc(actionSearch)}" placeholder="搜索中文名称、动作名或组合键"></div></div>
  ${isReference()||!online(r)?`<div class="info-band amber">${icon('info')}${isReference()?'离线核对资料':'历史缓存'}，连接后读取实时文件状态。</div>`:''}
@@ -208,7 +211,7 @@ function paintMusicStatus(){if(!$('#music-status'))return;$('#music-status').inn
 function paintMusicResults(){if($('#audio-results'))$('#audio-results').innerHTML=musicResults.map(r=>`${pill(r.ok?'已下发':'失败',r.ok?'green':'red')} ${esc(robotName(r.robot))} ${esc(r.error||r.name||'')}<br>`).join('');}
 function renderLogs(){$('#main').innerHTML=heading('LIVE EVENT STREAM','运行日志','把连接、状态变化和执行结果，按机器人记录下来。',`<button data-export-logs>${icon('logs')}导出日志</button>`)+`<div class="tools"><select id="log-robot" aria-label="筛选日志机器人"><option value="all">全部机器人</option>${state.robots.map(r=>`<option value="${esc(r.id)}" ${r.id===logRobot?'selected':''}>${esc(r.name)}</option>`).join('')}</select><div class="search-box">${icon('search')}<input id="log-search" type="text" value="${esc(logSearch)}" placeholder="搜索状态、任务编号或消息"></div><div class="tabs">${[['all','全部'],['info','信息'],['warn','提醒'],['error','错误']].map(([f,l])=>`<button data-log-filter="${f}" class="${logFilter===f?'active':''}">${l}</button>`).join('')}</div></div><div class="log-container"><div class="log-header"><span>时间</span><span>机器人</span><span>级别</span><span>消息</span></div><div id="log-lines"></div></div>`;paintLogs();}
 function paintLogs(){if(!$('#log-lines'))return;const logs=state.logs.filter(l=>(logFilter==='all'||l.level===logFilter)&&(logRobot==='all'||l.robot===logRobot)&&l.text.toLowerCase().includes(logSearch.toLowerCase())).slice(-250).reverse();$('#log-lines').innerHTML=logs.map(l=>`<div class="log-line"><time>${new Date(l.time*1000).toLocaleTimeString('zh-CN',{hour12:false})}</time><span class="log-robot">${esc(l.robot?robotName(l.robot):'本机面板')}</span>${pill(l.level.toUpperCase(),l.level==='error'?'red':l.level==='warn'?'amber':'green')}<span class="log-message">${esc(l.text)}</span></div>`).join('')||'<div class="empty">没有符合条件的日志。连接机器人后会持续接收状态变化。</div>';}
-function render(){if(view!=='actions'&&keyboardIsActive())stopKeyboard('已离开键盘页面');renderNav();if(view==='overview')renderOverview();if(view==='actions')renderActions();if(view==='sequence')renderSequence();if(view==='music')renderMusic();if(view==='logs')renderLogs();}
+function render(){if(view!=='actions'&&keyboardIsActive())stopKeyboard('已离开键盘页面');renderNav();if(view==='overview')renderOverview();if(view==='actions')renderActions();if(view==='deploy')renderDeployments();if(view==='sequence')renderSequence();if(view==='music')renderMusic();if(view==='logs')renderLogs();}
 function navigate(to){location.hash=to;}
 function modal(title,body,foot=''){if(keyboardIsActive())stopKeyboard('打开弹窗，键盘已停用');const dlg=$('#modal');$('#modal-content').innerHTML=`<div class="modal-head"><h2>${title}</h2><button class="icon-button" data-close-modal aria-label="关闭">${icon('close')}</button></div><div class="modal-body">${body}</div><div class="modal-foot"><button data-close-modal>取消</button>${foot}</div>`;if(!dlg.open)dlg.showModal();}
 function closeModal(){$('#modal').close();connectContext=null;$('#modal-content').innerHTML='';}

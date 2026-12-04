@@ -104,7 +104,7 @@ class AppTests(unittest.TestCase):
         session.connect.assert_called_once()
         session.rpc.assert_not_called()
         self.app.store.persist()
-        text = "".join(p.read_text() for p in Path(self.temp.name).glob("*"))
+        text = "".join(p.read_text() for p in Path(self.temp.name).glob("*") if p.is_file())
         self.assertNotIn("not_saved_password", text)
 
     def test_group_preflight_fails_before_any_task_starts(self):

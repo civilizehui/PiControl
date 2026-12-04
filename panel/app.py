@@ -11,6 +11,7 @@ import uuid
 from .model import ROOT, Store, save_json, validate_robot, validate_steps
 from .transport import Session
 from .keyboard import KeyboardSession
+from .deployment import Deployments
 
 TERMINAL = {"completed", "failed", "cancelled", "unverified"}
 
@@ -73,6 +74,7 @@ class App:
         self.control_operations = set()
         self.keyboards = {}
         self.boot_id = uuid.uuid4().hex
+        self.deployments = Deployments(self)
         self.reference = self.load_reference()
         task_file = self.store.directory/"tasks.json"
         if task_file.exists():
@@ -132,7 +134,7 @@ class App:
             actions = ((metadata or {}).get("inventory") or {}).get("actions", [])
             if light and connection.get("status"):
                 connection["status"] = {k:v for k,v in connection["status"].items() if k!="logs"}
-            busy = profile["id"] in self.control_operations
+            busy = profile["id"] in self.control_operations or self.deployments.busy(profile["id"])
             keyboard = self.keyboards.get(profile["id"])
             keyboard_status = keyboard.status() if keyboard else {"active":False}
             reasons = motion_reasons(connection, [], [])
@@ -142,13 +144,15 @@ class App:
                 reasons.append("控制或任务占用中")
             if (connection.get("status") or {}).get("pose") not in ("stand","crouch"):
                 reasons.append("姿态尚未稳定确认")
-            robots.append(dict(profile, connection=connection, action_count=len(actions), control_busy=busy,
+            robots.append(dict(profile, connection=connection, action_count=len(actions), control_busy=busy, deployment_busy=self.deployments.busy(profile['id']),
                                keyboard=keyboard_status, execution_ready=not reasons, execution_reasons=reasons))
         visible_tasks = [t for t in tasks if t["state"] in TERMINAL][-100:]+[t for t in tasks if t["state"] not in TERMINAL]
         result = {"robots": robots, "tasks": sorted(visible_tasks,key=lambda t:t.get("created",0)), "logs": logs, "log_cursor": self.log_id,
-                  "boot_id": self.boot_id, "version": "0.4.0"}
+                  "boot_id": self.boot_id, "version": "0.5.0"}
+        result['deployments'] = self.deployments.snapshots()
         if not light:
             result.update(sequences=self.store.sequences, reference_actions=self.reference, reference_date="2026-10-14")
+            result['packages'] = self.deployments.packages.list()
         return result
 
     def connect(self, identifier, values):
@@ -172,7 +176,7 @@ class App:
         return {"connected": True}
 
     def disconnect(self, identifier):
-        if self.active_tasks(identifier) or identifier in self.control_operations or self.keyboard_active(identifier):
+        if self.active_tasks(identifier) or identifier in self.control_operations or self.keyboard_active(identifier) or self.deployments.busy(identifier):
             raise ValueError("该机仍有运行任务；请先停止后续步骤并确认现场状态，再断开")
         session = self.sessions.pop(identifier, None)
         if session:
@@ -191,7 +195,7 @@ class App:
         session = self.get_session(identifier)
         if op == "mode":
             with self.lock:
-                if self.active_tasks(identifier) or identifier in self.control_operations or self.keyboard_active(identifier):
+                if self.active_tasks(identifier) or identifier in self.control_operations or self.keyboard_active(identifier) or self.deployments.busy(identifier):
                     raise ValueError("先停止该机后续步骤，再切换控制来源")
                 self.control_operations.add(identifier)
         try:
@@ -241,7 +245,7 @@ class App:
         if values.get("expected_fsm") != status.get("fsm"):
             raise ValueError("系统模式已变化，请重新打开切换窗口核对")
         with self.lock:
-            if self.active_tasks(identifier) or identifier in self.control_operations or self.keyboard_active(identifier):
+            if self.active_tasks(identifier) or identifier in self.control_operations or self.keyboard_active(identifier) or self.deployments.busy(identifier):
                 raise ValueError("该机仍有任务或模式操作，请等待完成")
             self.control_operations.add(identifier)
         try:
@@ -261,7 +265,7 @@ class App:
         with self.lock:
             blockers = {}
             for identifier in targets:
-                if identifier in self.control_operations or self.keyboard_active(identifier):
+                if identifier in self.control_operations or self.keyboard_active(identifier) or self.deployments.busy(identifier):
                     blockers[identifier] = ["控制切换中或键盘控制占用中，请先停用或等待完成"]
                     continue
                 if self.store.get_robot(identifier).get("gamepad_only"):
@@ -430,7 +434,7 @@ class App:
         with self.lock:
             if self.store.get_robot(identifier).get("gamepad_only"):
                 raise ValueError("该机器人保留手柄输入")
-            if self.active_tasks(identifier) or identifier in self.control_operations or self.keyboard_active(identifier):
+            if self.active_tasks(identifier) or identifier in self.control_operations or self.keyboard_active(identifier) or self.deployments.busy(identifier):
                 raise ValueError("机器人已有任务或控制操作")
             session = self.get_session(identifier)
             status = session.status()

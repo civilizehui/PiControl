@@ -16,7 +16,7 @@ from panel.transport import HostKeyRequired
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PiPanel/0.4"
+    server_version = "PiPanel/0.5"
 
     def log_message(self, fmt, *args):
         pass
@@ -55,7 +55,9 @@ class Handler(BaseHTTPRequestHandler):
                 snapshot = dict(task, event_revision=task.get("event_revision", len(task.get("events", [])))) if task else None
                 return self.reply({"task": snapshot}) if task else self.reply({"error":"任务不存在"},404)
         if path == "/api/bootstrap":
-            return self.reply({"csrf": self.server.csrf, "version": "0.4.0"})
+            return self.reply({"csrf": self.server.csrf, "version": "0.5.0"})
+        if path == "/api/packages":
+            return self.reply({'packages':self.server.app.deployments.packages.list()})
         file = ROOT/"web"/("index.html" if path == "/" else unquote(path).lstrip("/"))
         if not file.resolve().is_relative_to((ROOT/"web").resolve()) or not file.is_file():
             return self.reply({"error": "页面不存在"}, 404)
@@ -77,9 +79,13 @@ class Handler(BaseHTTPRequestHandler):
         app = self.server.app
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            if length < 0 or length > 50*1024*1024:
-                raise ValueError("单个上传文件最大 50 MB")
+            maximum=200*1024*1024 if path==['api','deployments','upload'] else 50*1024*1024
+            if length < 0 or length > maximum:
+                raise ValueError("单个上传文件最大 %s MB" % (maximum//1024//1024))
             raw = self.rfile.read(length)
+            if path==['api','deployments','upload']:
+                name=parse_qs(route.query).get('name',[''])[0]
+                return self.reply(app.deployments.packages.import_zip(name,raw))
             if len(path) == 5 and path[:2] == ["api", "robots"] and path[3:] == ["music", "upload"]:
                 name = parse_qs(route.query).get("name", [""])[0]
                 session = app.get_session(path[2])
@@ -90,7 +96,13 @@ class Handler(BaseHTTPRequestHandler):
                 app.log("info", "音频已上传："+result["name"], path[2])
                 return self.reply(result)
             body = json.loads(raw or b"{}")
-            if path == ["api", "robots"]:
+            if path == ['api','deployments','import-local']:
+                result=app.deployments.packages.import_local(body.get('path',''))
+            elif path == ['api','deployments','prepare']:
+                result=app.deployments.prepare(body['package'],body['robot'],body.get('label',''))
+            elif len(path)==4 and path[:2]==['api','deployments']:
+                result=app.deployments.action(path[2],path[3],body)
+            elif path == ["api", "robots"]:
                 item = validate_robot(body)
                 with app.store.lock:
                     if any(r["id"] == item["id"] for r in app.store.robots):
@@ -99,7 +111,7 @@ class Handler(BaseHTTPRequestHandler):
                     app.store.persist()
                 result = item
             elif path == ["api", "service", "stop"]:
-                if app.control_operations or any(k.active for k in app.keyboards.values()) or any(t["state"] not in ("completed", "failed", "cancelled", "unverified") for t in app.tasks.values()):
+                if app.control_operations or any(app.deployments.busy(r['id']) for r in app.store.robots) or any(k.active for k in app.keyboards.values()) or any(t["state"] not in ("completed", "failed", "cancelled", "unverified") for t in app.tasks.values()):
                     raise ValueError("仍有运行或状态待确认的任务，请先处理任务")
                 self.reply({"stopping": True})
                 threading.Thread(target=self.server.shutdown, daemon=True).start()

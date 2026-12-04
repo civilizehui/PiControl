@@ -52,6 +52,7 @@ class Session:
         self.metadata_revision = uuid.uuid4().hex+":0"
         self.metadata_counter = 0
         self.verified_control = None
+        self.maintenance = False
 
     def connect(self, password="", key_path="", trusted=None):
         client = paramiko.SSHClient()
@@ -142,7 +143,11 @@ class Session:
             if not self.closed.is_set():
                 self.error = str(exc)
                 self.log("error", "连接或监控中断："+str(exc), self.profile["id"])
-                self.close()
+                if self.maintenance:
+                    self.last_rx = 0
+                    self.error = "运控正在部署或重新加载，实时状态暂不可用"
+                else:
+                    self.close()
 
     def metadata_changed(self):
         self.metadata_counter += 1

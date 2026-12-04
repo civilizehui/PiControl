@@ -1,14 +1,14 @@
 {
-  "version": "0.4",
+  "version": "0.5",
   "original_date": "2026-10-23",
-  "summary": "调整电量门槛、界面、动作库、键盘入口和逐机任务显示。",
+  "summary": "动作包导入、TensorRT构建、键位分配、部署、备份、回退和重新加载。",
   "source_snapshot_available": true,
-  "tag": "v0.4",
+  "tag": "v0.5",
   "artifacts": [
     {
-      "name": "Pi_Control_v0.4_source.zip",
-      "bytes": 1371897,
-      "sha256": "047c41a36232225522bc9ede18af829cf4d425f984c6d2da5bb4d9d55c43f63d"
+      "name": "Pi_Control_v0.5_source.zip",
+      "bytes": 1783364,
+      "sha256": "e125a52f9c649ab12c33560fe50dbb9b9c89d99e179bd06012e4b918d391e45a"
     }
   ]
 }

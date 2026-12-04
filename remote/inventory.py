@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import yaml
 
@@ -142,7 +143,7 @@ class TailReader:
 
 
 _controller_tail = TailReader(Path.home()/".ros/log/latest/rosout.log")
-_controller = {"name": None, "source": "current_boot_log", "stamp": None}
+_controller = {"name": None, "source": "current_boot_log", "stamp": None, "policy":None}
 _controller_generation = -1
 _audio_tail = TailReader(Path.home()/"fleet_agent/autostart.log", 512*1024)
 _audio_last, _audio_generation = None, -1
@@ -152,10 +153,13 @@ def controller_state():
     global _controller_generation, _controller
     lines = _controller_tail.lines()
     if _controller_generation != _controller_tail.generation:
-        _controller = {"name":None,"source":"current_boot_log","stamp":None}
+        _controller = {"name":None,"source":"current_boot_log","stamp":None,"policy":None}
         _controller_generation = _controller_tail.generation
     for line in lines:
         low = line.lower()
+        policy = re.search(r'algorithm:\s*\[([^]]+)\],\s*policy name:\s*\[([^]]+)\]',line)
+        if policy:
+            _controller['policy']={'algorithm':policy.group(1),'name':policy.group(2),'source':'current_boot_log'}
         candidate = None
         if "from " in low and ("to protectionshutdown" in low or "to init" in low):
             candidate = "unknown"
@@ -172,7 +176,7 @@ def controller_state():
                 stamp = float(line.split()[0])
             except (ValueError, IndexError):
                 stamp = None
-            _controller = {"name":candidate,"source":"current_boot_log","stamp":stamp}
+            _controller.update(name=candidate,source="current_boot_log",stamp=stamp)
     return dict(_controller)
 
 

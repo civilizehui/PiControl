@@ -11,12 +11,13 @@ function keyboardHint(r){
  if(l.controller?.name!=='running')return '站稳后点击“动作准备”，再启用键盘。';
  return '';
 }
-function keyboardMarkup(r){return `<section class="keyboard-panel"><div class="keyboard-info"><div class="eyebrow">KEYBOARD DRIVE</div><h2>键盘控制 · ${esc(r?.name||'选择机器人')}</h2><p id="keyboard-hint"></p><label class="keyboard-ready"><input id="keyboard-site" type="checkbox">现场已准备，可安全行走并立即停机</label><div class="keyboard-buttons"><button class="small" data-keyboard-prepare="stand">站立</button><button class="small" data-keyboard-prepare="ready">动作准备</button><button class="primary" data-keyboard-toggle>启用键盘</button></div></div><div class="keyboard-pad" aria-label="键盘方向键"><div><kbd data-drive="KeyW">W ↑</kbd></div><div><kbd data-drive="KeyA">A ←</kbd><kbd data-drive="KeyS">S ↓</kbd><kbd data-drive="KeyD">D →</kbd></div><small>W/S 前进后退 · A/D 左右转向<br>松键即停 · 空格回中 · Esc 停用</small></div><div id="keyboard-state" role="status"></div></section>`;}
+function keyboardMarkup(r){return `<section class="keyboard-panel"><div class="keyboard-info"><div class="eyebrow">KEYBOARD DRIVE</div><h2>键盘控制 · ${esc(r?.name||'选择机器人')}</h2><p id="keyboard-hint"></p><p id="walking-state"></p><label class="keyboard-ready"><input id="keyboard-site" type="checkbox">现场已准备，可安全行走并立即停机</label><div class="keyboard-buttons"><button class="small" data-keyboard-prepare="stand">站立</button><button class="small" data-keyboard-prepare="ready">动作准备</button><button class="primary" data-keyboard-toggle>启用键盘</button></div></div><div class="keyboard-pad" aria-label="键盘方向键"><div><kbd data-drive="KeyW">W ↑</kbd></div><div><kbd data-drive="KeyA">A ←</kbd><kbd data-drive="KeyS">S ↓</kbd><kbd data-drive="KeyD">D →</kbd></div><small>W/S 前进后退 · A/D 左右转向<br>松键即停 · 空格回中 · Esc 停用</small></div><div id="keyboard-state" role="status"></div></section>`;}
 function paintKeyboard(){
  const button=$('[data-keyboard-toggle]');if(!button)return;
  const r=robot(actionRobot),active=!!keyboardState.id,hint=keyboardHint(r);
  button.disabled=keyboardState.pending||(!active&&!!hint);button.textContent=keyboardState.pending?'正在启用…':active?'停用键盘':'启用键盘';button.classList.toggle('danger',active);
  $('#keyboard-hint').textContent=active?'低速控制已启用；保持当前页面在前台。':hint||'已就绪，勾选现场条件后启用。';
+ const policy=live(r)?.controller?.policy;$('#walking-state').textContent=policy?'策略日志：'+policy.name.toUpperCase()+' · '+policy.algorithm.toUpperCase():'策略日志：连接后读取本次启动记录';
  $('#keyboard-state').textContent=active?(keyboardState.keys.size?'正在发送方向输入':'键盘已启用 · 当前静止'):keyboardState.message||'未启用';
  $$('[data-drive]').forEach(el=>{const code=el.dataset.drive,aliases={KeyW:'ArrowUp',KeyS:'ArrowDown',KeyA:'ArrowLeft',KeyD:'ArrowRight'};el.classList.toggle('pressed',keyboardState.keys.has(code)||keyboardState.keys.has(aliases[code]));});
  const stand=$('[data-keyboard-prepare="stand"]'),ready=$('[data-keyboard-prepare="ready"]');
