@@ -52,6 +52,8 @@ def bms():
 
 
 def graph():
+    sampled_at = time.time()
+    sampled_mono = time.monotonic()
     master = rosgraph.Master(rospy.get_name())
     pub, sub, _ = master.getSystemState()
     live, uncertain = [], []
@@ -69,7 +71,7 @@ def graph():
     names = [x["name"] for x in live]
     owner = "conflict" if len(names) > 1 else "gamepad" if names == ["/joy_node"] else (
         "agent" if len(names) == 1 and names[0].startswith("/fleet_robot_agent_") else "unknown")
-    return {"live": live, "uncertain": uncertain, "owner": owner,
+    return {"live": live, "uncertain": uncertain, "owner": owner, "sample_time": sampled_at, "sample_mono": sampled_mono,
             "driver_present": any(t == "/joy_input" and "/humanoid_driver" in ns for t, ns in sub)}
 
 
@@ -106,7 +108,8 @@ def main():
     metadata = {"type": "metadata", "machine_id": Path("/etc/machine-id").read_text().strip(),
                 "inventory": read_inventory(), "agent": {k: v for k, v in (agent or {}).items() if k != "config"},
                 "robot_id": ((agent or {}).get("config", {}).get("robot", {}) or {}).get("id"),
-                "music": music_files((agent or {}).get("config")), "system_modes": capabilities()}
+                "music": music_files((agent or {}).get("config")), "system_modes": capabilities(),
+                "keyboard": {"enabled": bool(((agent or {}).get("config") or {}).get("safety", {}).get("allow_stick", False))}}
     print(json.dumps(metadata, ensure_ascii=False), flush=True)
     tick, cached_graph, ctrl, audio, gamepad = 0, {}, {}, {}, {}
     while not rospy.is_shutdown():

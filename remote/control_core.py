@@ -36,7 +36,7 @@ def decode_legacy_temperature(value):
     return {"board_c": packed & 255, "cell_c": packed >> 8}
 
 
-def motion_blockers(snapshot, now, min_battery=50, allowed_fsm=(5,)):
+def motion_blockers(snapshot, now, min_battery=25, allowed_fsm=(5,)):
     blockers = []
     for field, age in FRESH.items():
         if field not in snapshot or not 0 <= now - snapshot[field][0] <= age:
@@ -183,6 +183,7 @@ class Telemetry:
 
 
 def live_input_graph():
+    sampled_mono = time.monotonic()
     import rosgraph
     import xmlrpc.client
     master = rosgraph.Master("/panel_finite_task_graph")
@@ -202,6 +203,8 @@ def live_input_graph():
     for topic, nodes in subscribers:
         if topic == "/joy_input":
             result["subscribers"] = nodes
+    result["sample_time"] = time.time()
+    result["sample_mono"] = sampled_mono
     return result
 
 

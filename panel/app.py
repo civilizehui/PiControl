@@ -10,6 +10,7 @@ import uuid
 
 from .model import ROOT, Store, save_json, validate_robot, validate_steps
 from .transport import Session
+from .keyboard import KeyboardSession
 
 TERMINAL = {"completed", "failed", "cancelled", "unverified"}
 
@@ -30,8 +31,8 @@ def motion_reasons(status, actions, steps):
         if key not in values or values[key]["age"] > (2.5 if key in ("battery", "voltage", "bms") else 1):
             reasons.append("反馈缺失或过期："+key)
     battery = values.get("battery", {}).get("value")
-    if not isinstance(battery, (int, float)) or not 50 <= battery <= 100:
-        reasons.append("本版运动测试要求电量至少 50%")
+    if not isinstance(battery, (int, float)) or not 25 <= battery <= 100:
+        reasons.append("电量低于25%，运动已锁定")
     bms = values.get("bms", {}).get("value", {})
     if any(not isinstance(bms.get(k), (int, float)) or not 0 <= bms[k] <= 45 for k in ("board_c", "cell_c")):
         reasons.append("电池温度不满足执行条件")
@@ -70,6 +71,7 @@ class App:
         self.log_id = 0
         self.lock = threading.RLock()
         self.control_operations = set()
+        self.keyboards = {}
         self.boot_id = uuid.uuid4().hex
         self.reference = self.load_reference()
         task_file = self.store.directory/"tasks.json"
@@ -82,7 +84,7 @@ class App:
     def persist_tasks(self):
         with self.lock:
             tasks = list(self.tasks.values())
-            save_json(self.store.directory/"tasks.json", tasks[-100:])
+            save_json(self.store.directory/"tasks.json", [t for t in tasks if t["state"] in TERMINAL][-100:]+[t for t in tasks if t["state"] not in TERMINAL])
 
     def load_reference(self):
         file = ROOT/"docs/robot139_reference_inventory.json"
@@ -121,7 +123,7 @@ class App:
         with self.lock:
             profiles = list(self.store.robots)
             sessions = dict(self.sessions)
-            tasks = [{k:v for k,v in t.items() if not light or k!="events"} for t in self.tasks.values()]
+            tasks = [dict({k:v for k,v in t.items() if not light or k!="events"}, event_revision=t.get("event_revision", len(t.get("events", [])))) for t in self.tasks.values()]
             logs = [l for l in self.logs if not light or l["id"]>logs_after]
         for profile in profiles:
             session = sessions.get(profile["id"])
@@ -130,16 +132,28 @@ class App:
             actions = ((metadata or {}).get("inventory") or {}).get("actions", [])
             if light and connection.get("status"):
                 connection["status"] = {k:v for k,v in connection["status"].items() if k!="logs"}
-            robots.append(dict(profile, connection=connection, action_count=len(actions), control_busy=profile["id"] in self.control_operations))
-        result = {"robots": robots, "tasks": tasks[-50:], "logs": logs, "log_cursor": self.log_id,
-                  "boot_id": self.boot_id, "version": "0.3.0"}
+            busy = profile["id"] in self.control_operations
+            keyboard = self.keyboards.get(profile["id"])
+            keyboard_status = keyboard.status() if keyboard else {"active":False}
+            reasons = motion_reasons(connection, [], [])
+            if profile.get("gamepad_only"):
+                reasons.append("保留手柄")
+            if busy or self.active_tasks(profile["id"]) or keyboard_status["active"]:
+                reasons.append("控制或任务占用中")
+            if (connection.get("status") or {}).get("pose") not in ("stand","crouch"):
+                reasons.append("姿态尚未稳定确认")
+            robots.append(dict(profile, connection=connection, action_count=len(actions), control_busy=busy,
+                               keyboard=keyboard_status, execution_ready=not reasons, execution_reasons=reasons))
+        visible_tasks = [t for t in tasks if t["state"] in TERMINAL][-100:]+[t for t in tasks if t["state"] not in TERMINAL]
+        result = {"robots": robots, "tasks": sorted(visible_tasks,key=lambda t:t.get("created",0)), "logs": logs, "log_cursor": self.log_id,
+                  "boot_id": self.boot_id, "version": "0.4.0"}
         if not light:
             result.update(sequences=self.store.sequences, reference_actions=self.reference, reference_date="2026-10-14")
         return result
 
     def connect(self, identifier, values):
         profile = self.store.get_robot(identifier)
-        if identifier in self.control_operations:
+        if identifier in self.control_operations or self.keyboard_active(identifier):
             raise ValueError("控制切换中，请等待完成后再连接")
         active = self.active_tasks(identifier)
         if any(t["state"] != "unknown" for t in active):
@@ -158,7 +172,7 @@ class App:
         return {"connected": True}
 
     def disconnect(self, identifier):
-        if self.active_tasks(identifier) or identifier in self.control_operations:
+        if self.active_tasks(identifier) or identifier in self.control_operations or self.keyboard_active(identifier):
             raise ValueError("该机仍有运行任务；请先停止后续步骤并确认现场状态，再断开")
         session = self.sessions.pop(identifier, None)
         if session:
@@ -177,34 +191,38 @@ class App:
         session = self.get_session(identifier)
         if op == "mode":
             with self.lock:
-                if self.active_tasks(identifier) or identifier in self.control_operations:
+                if self.active_tasks(identifier) or identifier in self.control_operations or self.keyboard_active(identifier):
                     raise ValueError("先停止该机后续步骤，再切换控制来源")
                 self.control_operations.add(identifier)
         try:
             result = session.rpc(op, **values)
+            if op == "mode":
+                live = result.get("graph", {}).get("live", [])
+                names = [n["name"] for n in live]
+                owner = values["owner"]
+                valid = names == ["/joy_node"] if owner == "gamepad" else len(names) == 1 and names[0].startswith("/fleet_robot_agent_")
+                if not valid:
+                    raise RuntimeError("切换回执已返回，但实际输入来源未核实；请查看状态")
+                with session.lock:
+                    session.verified_control = dict(result["graph"], owner=owner, driver_present=True)
+                    if isinstance(session.snapshot, dict):
+                        session.snapshot = dict(session.snapshot, control=session.verified_control)
+                self.log("info", "控制来源已切换为"+("手柄" if owner == "gamepad" else "程序"), identifier)
+            elif op == "inventory":
+                with session.lock:
+                    session.metadata["inventory"] = result
+                    session.metadata_changed()
+            elif op == "music-list":
+                with session.lock:
+                    session.metadata["music"] = result
+                    session.metadata_changed()
+            elif op == "audio":
+                self.log("info", "音乐操作："+values["audio"]["action"], identifier)
+            return result
         finally:
             if op == "mode":
                 with self.lock:
                     self.control_operations.discard(identifier)
-        if op == "mode":
-            live = result.get("graph", {}).get("live", [])
-            names = [n["name"] for n in live]
-            owner = values["owner"]
-            valid = names == ["/joy_node"] if owner == "gamepad" else len(names) == 1 and names[0].startswith("/fleet_robot_agent_")
-            if not valid:
-                raise RuntimeError("切换回执已返回，但实际输入来源未核实；请查看状态")
-            self.log("info", "控制来源已切换为"+("手柄" if owner == "gamepad" else "程序"), identifier)
-        elif op == "inventory":
-            with session.lock:
-                session.metadata["inventory"] = result
-                session.metadata_changed()
-        elif op == "music-list":
-            with session.lock:
-                session.metadata["music"] = result
-                session.metadata_changed()
-        elif op == "audio":
-            self.log("info", "音乐操作："+values["audio"]["action"], identifier)
-        return result
 
     def change_system_mode(self, identifier, values):
         profile = self.store.get_robot(identifier)
@@ -223,7 +241,7 @@ class App:
         if values.get("expected_fsm") != status.get("fsm"):
             raise ValueError("系统模式已变化，请重新打开切换窗口核对")
         with self.lock:
-            if self.active_tasks(identifier) or identifier in self.control_operations:
+            if self.active_tasks(identifier) or identifier in self.control_operations or self.keyboard_active(identifier):
                 raise ValueError("该机仍有任务或模式操作，请等待完成")
             self.control_operations.add(identifier)
         try:
@@ -243,8 +261,8 @@ class App:
         with self.lock:
             blockers = {}
             for identifier in targets:
-                if identifier in self.control_operations:
-                    blockers[identifier] = ["系统模式切换中，请等待完成"]
+                if identifier in self.control_operations or self.keyboard_active(identifier):
+                    blockers[identifier] = ["控制切换中或键盘控制占用中，请先停用或等待完成"]
                     continue
                 if self.store.get_robot(identifier).get("gamepad_only"):
                     blockers[identifier] = ["该机已设置保留手柄输入，不允许程序运动"]
@@ -315,6 +333,7 @@ class App:
                         continue
                     idle = time.monotonic()
                     with self.lock:
+                        task["event_revision"] = task.get("event_revision", len(task["events"]))+1
                         task["events"].append(record)
                         task["events"] = task["events"][-120:]
                         event = record.get("event")
@@ -396,5 +415,54 @@ class App:
         return {"sequence": item, "running_updates": updates}
 
     def close(self):
+        for keyboard in list(self.keyboards.values()):
+            keyboard.stop()
         for session in list(self.sessions.values()):
             session.close()
+
+    def keyboard_active(self, identifier):
+        keyboard = self.keyboards.get(identifier)
+        return bool(keyboard and keyboard.active)
+
+    def start_keyboard(self, identifier, values):
+        if values.get("site_ready") is not True:
+            raise ValueError("请先确认现场可以行走并能立即停机")
+        with self.lock:
+            if self.store.get_robot(identifier).get("gamepad_only"):
+                raise ValueError("该机器人保留手柄输入")
+            if self.active_tasks(identifier) or identifier in self.control_operations or self.keyboard_active(identifier):
+                raise ValueError("机器人已有任务或控制操作")
+            session = self.get_session(identifier)
+            status = session.status()
+            reasons = motion_reasons(status, [], [])
+            live = status.get("status") or {}
+            if live.get("pose") != "stand" or live.get("controller", {}).get("name") != "running":
+                reasons.append("请先站立并完成动作准备")
+            if not (status.get("metadata") or {}).get("keyboard", {}).get("enabled"):
+                reasons.append("机器人摇杆接口尚未启用，连接后需核对allow_stick设置")
+            if reasons:
+                raise ValueError("；".join(reasons))
+            self.control_operations.add(identifier)
+        keyboard = KeyboardSession(session, self.log)
+        try:
+            result = keyboard.start()
+            with self.lock:
+                self.keyboards[identifier] = keyboard
+            self.log("info", "键盘控制已启用，松键回中，失去心跳停止", identifier)
+            return result
+        except Exception:
+            keyboard.stop()
+            raise
+        finally:
+            with self.lock:
+                self.control_operations.discard(identifier)
+
+    def keyboard_input(self, identifier, values):
+        keyboard = self.keyboards.get(identifier)
+        if not keyboard:
+            raise ValueError("请先启用键盘控制")
+        return keyboard.send(values.get("id"), values.get("seq"), values.get("axes", {}), values.get("sent_at"))
+
+    def stop_keyboard(self, identifier, values):
+        keyboard = self.keyboards.get(identifier)
+        return keyboard.stop(values.get("id")) if keyboard else {"active":False}

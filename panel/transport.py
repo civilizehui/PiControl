@@ -51,6 +51,7 @@ class Session:
         self.seen_logs = set()
         self.metadata_revision = uuid.uuid4().hex+":0"
         self.metadata_counter = 0
+        self.verified_control = None
 
     def connect(self, password="", key_path="", trusted=None):
         client = paramiko.SSHClient()
@@ -117,6 +118,11 @@ class Session:
                         self.metadata = message
                         self.metadata_changed()
                     elif message.get("type") == "status":
+                        confirmed = self.verified_control
+                        if confirmed and message.get("control", {}).get("sample_mono", 0) < confirmed.get("sample_mono", 0):
+                            message["control"] = confirmed
+                        elif confirmed:
+                            self.verified_control = None
                         self.snapshot = message
                         self.last_rx = time.monotonic()
                         self.error = None

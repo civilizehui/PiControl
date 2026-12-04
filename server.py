@@ -16,7 +16,7 @@ from panel.transport import HostKeyRequired
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PiPanel/0.3"
+    server_version = "PiPanel/0.4"
 
     def log_message(self, fmt, *args):
         pass
@@ -52,9 +52,10 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/api/tasks/"):
             with self.server.app.lock:
                 task = self.server.app.tasks.get(path.rsplit("/", 1)[-1])
-                return self.reply({"task": task}) if task else self.reply({"error":"任务不存在"},404)
+                snapshot = dict(task, event_revision=task.get("event_revision", len(task.get("events", [])))) if task else None
+                return self.reply({"task": snapshot}) if task else self.reply({"error":"任务不存在"},404)
         if path == "/api/bootstrap":
-            return self.reply({"csrf": self.server.csrf, "version": "0.3.0"})
+            return self.reply({"csrf": self.server.csrf, "version": "0.4.0"})
         file = ROOT/"web"/("index.html" if path == "/" else unquote(path).lstrip("/"))
         if not file.resolve().is_relative_to((ROOT/"web").resolve()) or not file.is_file():
             return self.reply({"error": "页面不存在"}, 404)
@@ -98,11 +99,21 @@ class Handler(BaseHTTPRequestHandler):
                     app.store.persist()
                 result = item
             elif path == ["api", "service", "stop"]:
-                if app.control_operations or any(t["state"] not in ("completed", "failed", "cancelled", "unverified") for t in app.tasks.values()):
+                if app.control_operations or any(k.active for k in app.keyboards.values()) or any(t["state"] not in ("completed", "failed", "cancelled", "unverified") for t in app.tasks.values()):
                     raise ValueError("仍有运行或状态待确认的任务，请先处理任务")
                 self.reply({"stopping": True})
                 threading.Thread(target=self.server.shutdown, daemon=True).start()
                 return
+            elif len(path) == 5 and path[:2] == ["api", "robots"] and path[3] == "keyboard":
+                identifier, operation = path[2], path[4]
+                if operation == "start":
+                    result = app.start_keyboard(identifier, body)
+                elif operation == "input":
+                    result = app.keyboard_input(identifier, body)
+                elif operation == "stop":
+                    result = app.stop_keyboard(identifier, body)
+                else:
+                    raise ValueError("未知键盘操作")
             elif len(path) == 4 and path[:2] == ["api", "robots"]:
                 identifier, operation = path[2:]
                 if operation == "connect":

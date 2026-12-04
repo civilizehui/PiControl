@@ -18,6 +18,22 @@ def save_json(path, value):
     temp.replace(path)
 
 
+def robot_name(host):
+    return "Pi Plus·"+str(host).rsplit(".", 1)[-1]
+
+
+def keyboard_axes(value):
+    if not isinstance(value, dict):
+        raise ValueError("键盘输入格式无效")
+    result = {}
+    for key in ("forward", "turn"):
+        v = value.get(key, 0)
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or abs(v) > .25:
+            raise ValueError("键盘输入幅度范围为±0.25")
+        result[key] = float(v)
+    return result
+
+
 def validate_robot(value):
     host = str(value.get("host", "")).strip()
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.:-]{0,252}", host):
@@ -33,7 +49,7 @@ def validate_robot(value):
     if not 1 <= port <= 65535 or not 1 <= agent_port <= 65535:
         raise ValueError("端口范围为 1–65535")
     return {"id": str(value.get("id") or uuid.uuid4().hex[:12]),
-            "name": str(value.get("name") or host).strip()[:80], "host": host, "port": port,
+            "name": robot_name(host), "host": host, "port": port,
             "username": user, "robot_id": robot_id, "agent_port": agent_port,
             "sdk_path": str(value.get("sdk_path") or "/home/nvidia/sim2real_master-feature-master_and_slave"),
             "gamepad_only": value.get("gamepad_only") is True,
@@ -92,7 +108,8 @@ class Store:
         self.lock = threading.RLock()
         file = self.directory/"robots.json"
         self.robots = json.loads(file.read_text()) if file.exists() else [validate_robot({
-            "id": "robot139", "name": "Pi Plus · 139 号", "host": "192.168.1.139", "robot_id": "robot_139", "gamepad_only": True})]
+            "id": "robot139", "name": "Pi Plus·139", "host": "192.168.1.139", "robot_id": "robot_139", "gamepad_only": True})]
+        self.robots = [validate_robot(r) for r in self.robots]
         file = self.directory/"sequences.json"
         self.sequences = json.loads(file.read_text()) if file.exists() else [{"id": "stand_wait_crouch", "name": "站立 · 等待三秒 · 蹲下",
             "steps": [{"id": "initial_stand", "kind": "stand"}, {"id": "wait_3", "kind": "wait", "seconds": 3}, {"id": "final_crouch", "kind": "crouch"}]}]

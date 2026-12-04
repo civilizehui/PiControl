@@ -111,8 +111,8 @@ def execute(request):
                     raise RuntimeError('模式切换需要程序独占输入')
                 last_graph[0] = time.monotonic()
             battery = sample.get('battery')
-            if target in ('default','teach') and (not battery or time.monotonic()-battery[0]>2.5 or not 50<=battery[1]<=100):
-                raise RuntimeError('进入运行模式要求新鲜电量反馈且至少50%')
+            if target in ('default','teach') and (not battery or time.monotonic()-battery[0]>2.5 or not 25<=battery[1]<=100):
+                raise RuntimeError('进入运行模式要求新鲜电量反馈且至少25%')
             temperature = sample.get('temperature')
             if target in ('default','teach') and (not temperature or time.monotonic()-temperature[0]>2.5 or any(t>45 for t in core.decode_legacy_temperature(temperature[1]).values())):
                 raise RuntimeError('原始电池温度反馈缺失、过期或超出测试范围')

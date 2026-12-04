@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import sys
 import tempfile
+import threading
 import time
 import types
 import unittest
@@ -136,7 +137,9 @@ class AppTests(unittest.TestCase):
     def test_reservation_allows_gamepad_and_music(self):
         self.app.store.robots[0]["gamepad_only"] = True
         session = mock.Mock()
-        session.rpc.return_value = {"graph":{"live":[{"name":"/joy_node"}]}}
+        session.lock = threading.RLock()
+        session.snapshot = {}
+        session.rpc.return_value = {"graph":{"live":[{"name":"/joy_node"}],"sample_mono":100}}
         self.app.sessions["robot139"] = session
         self.app.operation("robot139", "mode", owner="gamepad")
         self.app.operation("robot139", "audio", audio={"action":"stop"})

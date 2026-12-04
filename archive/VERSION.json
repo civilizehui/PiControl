@@ -1,14 +1,14 @@
 {
-  "version": "0.3",
-  "original_date": "2026-10-22",
-  "summary": "系统模式切换、定时招手、多机动作与音乐、MP3/M4A转码。",
+  "version": "0.4",
+  "original_date": "2026-10-23",
+  "summary": "调整电量门槛、界面、动作库、键盘入口和逐机任务显示。",
   "source_snapshot_available": true,
-  "tag": "v0.3",
+  "tag": "v0.4",
   "artifacts": [
     {
-      "name": "Pi_Control_v0.3_source.zip",
-      "bytes": 1082561,
-      "sha256": "e4bbad7c88acb623409afe95c00b32742ecc4d7fee930afd6375bf3760489d48"
+      "name": "Pi_Control_v0.4_source.zip",
+      "bytes": 1371897,
+      "sha256": "047c41a36232225522bc9ede18af829cf4d425f984c6d2da5bb4d9d55c43f63d"
     }
   ]
 }
