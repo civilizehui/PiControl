@@ -1,4 +1,4 @@
-# Pi Control 0.8.2
+# Pi Control 0.9.0
 
 用于高擎 MiniPi Plus 机器人的电脑端控制面板，支持 Windows 10/11 x64 和 Ubuntu 24.04 amd64。
 
@@ -13,15 +13,23 @@
 
 ## 安装与使用
 
-Windows：运行 `PiControl-0.8.2-Windows-x64.exe`。如果系统提示缺少VC运行库，安装微软 Visual C++ 2015–2022 x64运行库。
+Windows 发行版从 Pi Control 程序文件直接启动。如果系统提示缺少 VC 运行库，安装微软 Visual C++ 2015–2022 x64 运行库。
 
-Ubuntu：安装 `pi-control_0.8.2_amd64.deb`，从应用菜单启动 Pi Control，也可运行 `pi-control`。
+Ubuntu 安装 DEB 后，从应用菜单启动 Pi Control，也可运行 `pi-control`。
 
-升级前，从旧面板右上角退出本机服务，再运行新版。只关闭浏览器不会停止本机服务。新版沿用原用户数据目录，不会自动连接机器人或执行动作。
+升级前，从旧面板右上角退出本机服务，再运行新版。安装版沿用原用户数据目录。仅关闭桌面窗口会保留本机服务和已有任务，如需结束服务，可使用面板右上角的退出按钮。
 
-浏览器默认打开 `http://127.0.0.1:8770`。添加设备后，核对SSH主机指纹并连接。操作步骤见面板内“操作教程”。
+启动后直接打开 Pi Control 桌面窗口。添加设备后，核对 SSH 主机指纹并连接。操作步骤见面板内“操作教程”。
 
 动作执行前需确认机器人支撑、周边空间、控制来源和实时反馈。停止编排不等于硬件急停。部署动作包后仍需按机器人的要求加载配置。
+
+## 相机视觉识别
+
+1. 打开「机器人视野」，选择「导入 ONNX 模型」。模型保存在本机，再次启动可继续使用。重新导入会替换当前模型。
+2. 连接机器人，读取摄像头并开启预览，然后点击「开启识别」。画面会显示目标框、类别和置信度。
+3. 用「置信度」滑块调整结果。每个框对应正在显示的那一帧，显示帧率随本机 CPU 推理速度变化。关闭识别可恢复普通预览。
+
+支持 YOLOv8 / YOLO11 目标检测导出的单文件 ONNX，大小上限 160 MiB。模型输入为 FP32 RGB，输出为未内置 NMS 的检测张量。原始 `.pt` 权重可通过 `yolo export model=best.pt format=onnx imgsz=640 half=False nms=False` 导出。识别在电脑端运行，仅用于画面显示。
 
 ## 远程开发
 
@@ -39,7 +47,7 @@ Windows模型目录为 `%LOCALAPPDATA%\PiControl\models`，Linux为 `~/.local/sh
 
 ## 源码运行与构建
 
-使用Python 3.12或更新版本。Linux运行 `./install.sh` 后执行 `./launch.sh`；也可安装 `requirements.txt` 后运行 `python launcher.py --no-browser`。
+使用 Python 3.12 或 3.13。Linux 运行 `./install.sh` 后从应用菜单打开 Pi Control，或执行 `./launch.sh`。安装 `requirements.txt` 后也可直接运行 `python launcher.py`。无桌面环境可用 `--no-window` 仅运行本机服务。
 
 构建环境安装 `requirements-dev.txt`，运行：
 

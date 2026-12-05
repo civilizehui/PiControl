@@ -1,5 +1,4 @@
 -r requirements.txt
-numpy>=1.26,<3
 onnx>=1.17,<2
 coverage>=7,<8
 pyinstaller==6.22.3

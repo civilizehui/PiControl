@@ -9,6 +9,7 @@ import struct
 import threading
 import time
 import xmlrpc.client
+import yaml
 import rospy
 import rosgraph
 from sensor_msgs.msg import Imu, JointState
@@ -112,8 +113,17 @@ def main():
                       rospy.Subscriber("/rosout_agg", Log, log, queue_size=200)]
     threading.Thread(target=bms, daemon=True).start()
     agent = agent_config()
+    try:
+        inventory = read_inventory()
+    except (OSError, ValueError, TypeError, yaml.YAMLError) as exc:
+        inventory = {"actions": [], "binding_error": str(exc)}
+    if inventory.get("binding_error"):
+        with lock:
+            log_counter[0] += 1
+            logs.append({"id": log_counter[0], "time": time.time(), "level": "warn",
+                         "text": "动作库存配置待核对：" + inventory["binding_error"]})
     metadata = {"type": "metadata", "machine_id": Path("/etc/machine-id").read_text().strip(),
-                "inventory": read_inventory(), "agent": {k: v for k, v in (agent or {}).items() if k != "config"},
+                "inventory": inventory, "agent": {k: v for k, v in (agent or {}).items() if k != "config"},
                 "robot_id": ((agent or {}).get("config", {}).get("robot", {}) or {}).get("id"),
                 "music": music_files((agent or {}).get("config")), "system_modes": capabilities(),
                 "keyboard": {"enabled": bool(((agent or {}).get("config") or {}).get("safety", {}).get("allow_stick", False))}}

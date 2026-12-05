@@ -57,9 +57,13 @@ def active_path():
     if path.is_symlink() or not path.is_file():raise ValueError('没有可编辑的机器人键位配置')
     return path,production
 
+def matching_sections(document, production):
+    sections = document if isinstance(document, list) else [document]
+    return [section for section in sections if isinstance(section, dict)
+            and section.get('production_type', production) == production]
+
 def section_of(document,production):
-    sections=document if isinstance(document,list) else [document]
-    matched=[s for s in sections if isinstance(s,dict) and s.get('production_type',production)==production]
+    matched = matching_sections(document, production)
     if len(matched)!=1:raise ValueError('需要唯一的当前生产配置分区')
     section=matched[0];seen=set()
     for field in FIELDS:
@@ -86,8 +90,9 @@ def pending_state(path,current,identity=None):
     except (OSError,ValueError,KeyError,TypeError):
         return {name:None for name in current},dict(error='键位变更记录无法读取，请恢复备份后重新核对')
 
-def annotate(path,production,actions):
-    section=section_of(load(path.read_text(encoding='utf-8')),production)
+def annotate(path,production,actions,*,section=None):
+    if section is None:
+        section=section_of(load(path.read_text(encoding='utf-8')),production)
     pending,_=pending_state(path,key_map(section))
     for action in actions:
         if action['id'] in pending:

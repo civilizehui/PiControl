@@ -21,6 +21,12 @@ class LauncherTests(unittest.TestCase):
     def test_existing_correct_service_does_not_spawn(self):
         with patch('sys.argv',['launcher','--no-browser']),patch('launcher.probe',return_value={'app':'pi-control','version':VERSION}),patch('launcher.subprocess.Popen') as start:
             launcher.main();start.assert_not_called()
+    def test_default_uses_native_window_with_existing_service(self):
+        current = {'app': 'pi-control', 'version': VERSION}
+        with patch('sys.argv', ['launcher', '--port', '18870']), patch('launcher.probe', return_value=current), \
+                patch('panel.desktop.open_window', return_value=0) as show:
+            self.assertEqual(launcher.main(), 0)
+        self.assertEqual(show.call_args.args[0], 'http://127.0.0.1:18870')
     def test_existing_unrelated_or_old_service_is_not_reused(self):
         for result in ({'version':'0.5.1'},{'app':'unrelated','version':VERSION}):
             with patch('sys.argv',['launcher','--no-browser']),patch('launcher.probe',return_value=result),patch('launcher.subprocess.Popen') as start:

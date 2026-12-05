@@ -156,8 +156,14 @@ class DevelopmentSession:
                     raise RuntimeError('开发连接已取消')
                 self.worker = threading.Thread(target=self.run, daemon=True)
                 self.worker.start()
-        except Exception:
-            self.close()
+        except Exception as exc:
+            message = str(exc)
+            if isinstance(values.get('password'), str) and values['password']:
+                message = message.replace(values['password'], '[redacted]')
+            with self.lock:
+                if not self.closed.is_set():
+                    self.phase, self.message = 'error', message
+            self.close(preserve_error=True)
             # A stop can race with connect before Paramiko assigns transport.
             self.client.close()
             raise

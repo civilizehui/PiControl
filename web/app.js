@@ -36,7 +36,10 @@ function actionsFor(id=actionRobot){const r=robot(id);return r?.connection?.meta
 function isReference(id=actionRobot){return !robot(id)?.connection?.metadata?.inventory;}
 function initDraft(){if(!draft&&state.sequences.length)draft=clone(state.sequences[0]);}
 function toast(text,type=''){const el=document.createElement('div');el.className='toast '+type;el.textContent=text;$('#toast-area').append(el);setTimeout(()=>el.remove(),6500);}
-function applyBootstrap(data){token=data.csrf;controlOrigin=/^http:\/\/127\.0\.0\.1:\d+$/.test(data.control_origin||'')?data.control_origin:'';}
+function applyBootstrap(data){
+ token=data.csrf;controlOrigin=/^http:\/\/127\.0\.0\.1:\d+$/.test(data.control_origin||'')?data.control_origin:'';
+ if(data.version){const badge=$('#app-version');if(badge)badge.textContent='v'+data.version;}
+}
 function apiURL(path){return /^\/api\/robots\/[^/]+\/(keyboard|head)\/(input|stop)$/.test(path)?controlOrigin+path:path;}
 async function api(path,body,raw=false){const response=await fetch(apiURL(path),{method:'POST',headers:{'X-Pi-Token':token,...(!raw?{'Content-Type':'application/json'}:{})},body:raw?body:JSON.stringify(body||{}),...(/\/(keyboard|head)\/input$/.test(path)?{signal:AbortSignal.timeout(800)}:{})});const data=await response.json();if(!response.ok){const e=new Error(data.error||'操作失败');Object.assign(e,data);throw e;}return data;}
 async function refresh(full=true){
@@ -181,6 +184,7 @@ function renderActions(){
  <div class="tools action-tools"><select id="action-robot" aria-label="动作来源机器人" ${!actionRobots().length?'disabled':''}>${actionRobots().map(x=>`<option value="${esc(x.id)}" ${x.id===actionRobot?'selected':''}>${esc(x.name)}</option>`).join('')||'<option value="">暂无已连接机器人</option>'}</select><div class="search-box">${icon('search')}<input id="action-search" ${!r?'disabled':''} type="text" value="${esc(actionSearch)}" placeholder="搜索中文名称、动作名或组合键"></div></div>
  ${!r?'<div class="info-band">暂无已连接机器人，请先在总览连接。</div>':''}
  ${r?.connection?.metadata?.inventory?.binding_pending_count?'<div class="info-band amber">部分动作键位已保存，重启机器人并重新连接后生效。手柄在重启前仍使用原键位。</div>':''}
+ ${r?.connection?.metadata?.inventory?.binding_error?`<div class="info-band amber">实机动作配置待核对，动作触发已停用。原因 ${esc(r.connection.metadata.inventory.binding_error)}</div>`:''}
  ${keyboardMarkup(r)}
  <div class="info-band amber action-risk-warning" role="note"><strong>招手风险提示</strong><span>使用招手后可能出现 LR→AMP 切换错误（12/20关节输出不一致）。若出现异常，请停止后续动作，在机器人总览点击“刷新状态并解除锁定”。刷新不会修复原厂程序，也不会继续原任务。</span></div>
  <div id="policy-readiness" class="info-band" role="status"></div>

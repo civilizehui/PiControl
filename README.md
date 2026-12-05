@@ -1,6 +1,6 @@
 # Pi Control
 
-用于高擎 MiniPi Plus 机器人的电脑端控制面板。当前版本：**0.8.2**。此仓库为私人项目归档及后续开发使用。
+用于高擎 MiniPi Plus 机器人的电脑端控制面板。当前版本 **0.9.0**。
 
 [版本历史](CHANGELOG.md) · [使用说明](docs/USAGE.md) · [发行下载](https://github.com/civilizehui/PiControl/releases) · [第三方许可证](packaging/THIRD_PARTY_NOTICES.txt)
 
@@ -9,6 +9,7 @@
 - 设备发现、SSH连接、实时状态和日志。
 - 动作库、键位编辑、收藏、动作序列与部署回退。
 - 键盘运动、头部控制、相机预览和音乐播放。
+- 独立桌面窗口，支持在相机画面叠加本机视觉模型的目标框、类别与置信度。
 - 本地Qwen离线问答助手。
 - 面板内远程编辑器、终端、Git、调试、扩展和TCP端口转发。
 
@@ -16,36 +17,26 @@
 
 ## 直接使用
 
-在[v0.8.2下载页](https://github.com/civilizehui/PiControl/releases/tag/v0.8.2)下载：
+在 [PiControl 0.9.0 发行页](https://github.com/civilizehui/PiControl/releases/tag/v0.9.0)选择适合你的下载。
 
-- Windows 10/11 x64：`PiControl-0.8.2-Windows-x64.exe`，双击运行。离线助手需要微软Visual C++ x64运行库。
-- Ubuntu 24.04 amd64：`pi-control_0.8.2_amd64.deb`，安装后从应用菜单打开。
-- 完整源码及运行组件：`PiControl-0.8.2-Source.zip`。
+- Ubuntu 24.04 amd64 安装包 `pi-control_0.9.0_amd64.deb`，安装后从应用菜单打开。
+- 完整源码 ZIP `PiControl-0.9.0-Source.zip`，包含离线助手运行组件、远程编辑器安装包和对应的第三方库源码。
+- 轻量源码 ZIP `PiControl-0.9.0-Source-Lite.zip`，适合体积受限的场合。离线助手和首次安装远程编辑器需要从完整源码包补齐组件。
 
-这是私有仓库，下载前需登录有权访问的GitHub账号。升级前先在旧面板右上角退出本机服务。机器人端ARM64支持与电脑端amd64安装包是两回事。
+升级前先在旧面板右上角退出本机服务。
 
 ## 从仓库源码运行
 
-需要Python 3.12或更新版本。Windows和Linux运行组件、编辑器安装包以及第三方库源码存放在Release附件中，避免把大二进制文件写进Git历史。
-
-先把`PiControl-0.8.2-Source.zip`下载到电脑，再执行：
+需要 Python 3.12 或 3.13。在 Linux 解压源码 ZIP 后进入项目目录，运行以下命令。
 
 ```sh
-python3 packaging/restore_resources.py /path/to/PiControl-0.8.2-Source.zip
 ./install.sh
 ./launch.sh
 ```
 
-`restore_resources.py`校验源码包SHA256和文件清单，仅恢复`assistant_runtime/`、`editor_runtime/`及`third_party/sources/`，不覆盖应用代码或用户数据。也可以直接解压完整源码ZIP后运行。
+从 Git 克隆或使用轻量源码 ZIP 时，可从同版本完整源码 ZIP 补齐 `assistant_runtime/`、`editor_runtime/` 和 `third_party/sources/`。在 Windows，可安装 `requirements.txt` 中的依赖后运行 `python launcher.py`。离线助手需要 Microsoft Visual C++ x64 运行库。
 
-若已登录GitHub CLI，可用以下命令下载：
-
-```sh
-gh release download v0.8.2 --repo civilizehui/PiControl --pattern PiControl-0.8.2-Source.zip --dir source-downloads
-python3 packaging/restore_resources.py source-downloads/PiControl-0.8.2-Source.zip
-```
-
-默认打开`http://127.0.0.1:8770`。Git克隆版的运行数据存于`data/`，已通过`.gitignore`排除。离线助手首次使用另行下载模型，不将模型权重提交到仓库。
+源码版默认打开独立 Pi Control 桌面窗口。运行数据存于 `data/`，可使用 `--data-dir` 指定已有数据目录。离线助手首次使用另行下载模型，视觉模型在「机器人视野」中导入。
 
 ## 构建与检查
 
@@ -65,7 +56,7 @@ Ubuntu DEB通过`python packaging/make_deb.py`生成。Windows EXE需要Windows 
 
 ## 历史版本
 
-共18个带编号版本，10个保留完整源码快照，8个只保留原安装包和说明。详见[版本历史](CHANGELOG.md)。`v0.6.0`～`v0.6.7`标签是归档说明，不包含推测或反编译得到的源码。导入提交使用本次归档时间，原日期另行记录。
+详见[版本历史](CHANGELOG.md)。`v0.6.0`～`v0.6.7`标签为原安装包和说明的归档。导入提交使用归档时间，原日期另行记录。
 
 ## 第三方组件与权利
 

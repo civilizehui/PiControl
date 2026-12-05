@@ -1,6 +1,6 @@
 'use strict';
 let bindingContext=null,bindingGeneration=0;
-function bindingDisabled(r){return !r?.connection?.ssh||!online(r)||!!r.gamepad_only||!!r.control_busy||!!r.deployment_busy||!!r.keyboard?.active||keyboardIsActive()||state.tasks.some(t=>t.robot===r.id&&!['completed','failed','cancelled','unverified'].includes(t.state));}
+function bindingDisabled(r){return !r?.connection?.ssh||!online(r)||!!r.connection.metadata?.inventory?.binding_error||!!r.gamepad_only||!!r.control_busy||!!r.deployment_busy||!!r.keyboard?.active||keyboardIsActive()||state.tasks.some(t=>t.robot===r.id&&!['completed','failed','cancelled','unverified'].includes(t.state));}
 function bindingChanges(c=bindingContext){return Object.keys(c.draft).filter(id=>(c.result.bindings[id]||'')!==c.draft[id]).map(action=>({action,key:c.draft[action]}));}
 async function openBindingEditor(action=null){
  const rid=actionRobot,r=robot(rid);if(bindingDisabled(r))return toast('请先连接机器人并结束键盘或任务占用','error');

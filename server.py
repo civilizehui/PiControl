@@ -17,6 +17,7 @@ from panel.app import App
 from panel.model import ROOT, DATA, validate_robot
 from panel.transport import HostKeyRequired
 from panel.version import VERSION
+from panel.vision import MAX_MODEL_BYTES
 
 
 class PanelHTTPServer(ThreadingHTTPServer):
@@ -117,6 +118,11 @@ class Handler(BaseHTTPRequestHandler):
                 after = query.get('after', [''])[0]
                 if after and (not after.isdigit() or len(after) > 15):
                     raise ValueError('相机帧序号无效')
+                confidence = None
+                if 'confidence' in query:
+                    confidence = float(query['confidence'][0])
+                    if not 0.05 <= confidence <= 0.95:
+                        raise ValueError('识别置信度须介于 5% 与 95% 之间')
                 snapshot = self.server.app.get_session(parts[2]).camera.frame_snapshot(identifier, int(after) if after else None)
                 if snapshot is None:
                     self.send_response(204)
@@ -124,11 +130,14 @@ class Handler(BaseHTTPRequestHandler):
                     self.end_headers()
                     return
                 jpeg, sequence, dimensions = snapshot
+                vision = self.server.app.vision.detect(jpeg, confidence) if confidence is not None else None
                 self.send_response(200)
                 self.send_header('Content-Type', 'image/jpeg')
                 self.send_header('X-Frame-Sequence', str(sequence))
                 self.send_header('X-Frame-Width', str(dimensions[0]))
                 self.send_header('X-Frame-Height', str(dimensions[1]))
+                if vision is not None:
+                    self.send_header('X-Pi-Vision', json.dumps(vision, separators=(',', ':'), allow_nan=False))
                 self.send_header('Cache-Control', 'no-store')
                 self.send_header('X-Content-Type-Options', 'nosniff')
                 self.send_header('Content-Length', str(len(jpeg)))
@@ -143,6 +152,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(self.server.app.state())
         if path == '/api/assistant/status':
             return self.reply(self.server.app.assistant.status())
+        if path == '/api/vision/status':
+            return self.reply(self.server.app.vision.status())
         if path == "/api/live":
             query=parse_qs(urlparse(self.path).query)
             after = query.get("logs_after", ["0"])[0]
@@ -192,7 +203,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path.strip('/').split('/')
-        bulk = path == ['api','deployments','upload'] or (len(path)==5 and path[:2]==['api','robots'] and path[3:]==['music','upload'])
+        bulk = path in (['api','deployments','upload'], ['api','vision','import']) or (len(path)==5 and path[:2]==['api','robots'] and path[3:]==['music','upload'])
         slots = getattr(self.server, 'uploads', None) if bulk else None
         if slots is not None and not slots.acquire(blocking=False):
             return self.reply({'error':'上传任务繁忙，请稍后重试'}, 503)
@@ -211,11 +222,12 @@ class Handler(BaseHTTPRequestHandler):
         try:
             length = int(self.headers.get("Content-Length", "0"))
             is_audio = len(path)==5 and path[:2]==['api','robots'] and path[3:]==['music','upload']
-            maximum = 200*1024*1024 if path==['api','deployments','upload'] else 50*1024*1024 if is_audio else 32*1024 if path[:2]==['api','assistant'] else 64*1024
+            is_model = path == ['api','vision','import']
+            maximum = MAX_MODEL_BYTES if is_model else 200*1024*1024 if path==['api','deployments','upload'] else 50*1024*1024 if is_audio else 32*1024 if path[:2]==['api','assistant'] else 64*1024
             maximum = min(maximum, getattr(self.server, 'body_limit', maximum))
             if length < 0 or length > maximum:
                 raise ValueError("请求内容超过大小限制（%s KB）" % (maximum//1024))
-            if path==['api','deployments','upload'] or is_audio:
+            if path==['api','deployments','upload'] or is_audio or is_model:
                 name=parse_qs(route.query).get('name',[''])[0]
                 with tempfile.TemporaryFile(mode='w+b') as upload:
                     remaining=length
@@ -224,6 +236,8 @@ class Handler(BaseHTTPRequestHandler):
                         if not chunk:raise ValueError('请求未完整接收，请重试')
                         upload.write(chunk);remaining-=len(chunk)
                     upload.seek(0)
+                    if is_model:
+                        return self.reply(app.vision.import_file(name, upload))
                     if not is_audio:
                         return self.reply(app.deployments.packages.import_zip_file(name,upload))
                     session=app.get_session(path[2])

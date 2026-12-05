@@ -13,6 +13,7 @@ from .model import ROOT, Store, save_json, validate_robot, validate_steps
 from .transport import Session
 from .keyboard import KeyboardSession
 from .deployment import Deployments
+from .vision import Vision
 
 TERMINAL = {"completed", "failed", "cancelled", "unverified"}
 
@@ -82,6 +83,7 @@ class App:
         from .discovery import Discovery
         self.discovery = Discovery()
         self.store = store or Store()
+        self.vision = Vision(self.store.directory)
         self.sessions = {}
         self.tasks = {}
         self.logs = collections.deque(maxlen=1200)

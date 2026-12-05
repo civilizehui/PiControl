@@ -9,7 +9,6 @@ import subprocess
 import sys
 import time
 import http.client
-import webbrowser
 
 
 def probe(port):
@@ -30,7 +29,8 @@ def main():
     parser=argparse.ArgumentParser(description='Pi Control desktop launcher')
     parser.add_argument('--port',type=int,default=8770)
     parser.add_argument('--serve',action='store_true',help='Run local service in the foreground')
-    parser.add_argument('--no-browser',action='store_true')
+    parser.add_argument('--no-browser', '--no-window', dest='no_window', action='store_true',
+                        help='Start the local service without showing a desktop window')
     parser.add_argument('--data-dir',help='Override the writable user data directory')
     parser.add_argument('--version',action='store_true')
     args=parser.parse_args()
@@ -47,6 +47,9 @@ def main():
             sys.stdout=sys.stderr=output
         from server import main as serve
         serve(['--port',str(args.port)]);return
+    show_window = not args.no_window and os.environ.get('PI_PANEL_OPEN_BROWSER', '1') != '0'
+    if show_window:
+        from panel.desktop import open_window
     current=probe(args.port)
     if current and (current.get('app')!='pi-control' or current.get('version')!=VERSION):
         raise RuntimeError('Port %s is used by another/older service. Stop it in the panel first, or use --port. / 请先在旧面板停止服务，或指定其他端口。'%args.port)
@@ -72,12 +75,13 @@ def main():
             time.sleep(.2)
         else:raise RuntimeError('Startup timed out; see '+str(log))
     url='http://127.0.0.1:%s'%args.port
-    if not args.no_browser and os.environ.get('PI_PANEL_OPEN_BROWSER','1')!='0':webbrowser.open(url)
     if sys.stdout:print(url)
+    if show_window:
+        return open_window(url, DATA, PACKAGED)
 
 
 if __name__=='__main__':
-    try:main()
+    try:sys.exit(main())
     except Exception as exc:
         if sys.platform=='win32':
             import ctypes

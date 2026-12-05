@@ -11,7 +11,7 @@ try{
  }
 }catch{}
 function panelFontScale(size=panelFont){return FONT_BASE_SCALE*size/100;}
-function preferencesMarkup(){return `<section class="preferences-bar" aria-label="界面设置"><div><strong>界面设置</strong><small>自动保存到此浏览器</small></div><label>语言 / Language<select id="panel-language" aria-label="语言 / Language"><option value="zh" ${panelLanguage==='zh'?'selected':''}>简体中文</option><option value="en" ${panelLanguage==='en'?'selected':''}>English</option></select></label><label>字体大小<select id="panel-font" aria-label="字体大小">${[[90,'小'],[100,'标准'],[125,'大']].map(([n,label])=>`<option value="${n}" ${panelFont===n?'selected':''}>${label} · ${n}%</option>`).join('')}</select></label></section>`;}
+function preferencesMarkup(){return `<section class="preferences-bar" aria-label="界面设置"><div><strong>界面设置</strong><small>自动保存在本机</small></div><label>语言 / Language<select id="panel-language" aria-label="语言 / Language"><option value="zh" ${panelLanguage==='zh'?'selected':''}>简体中文</option><option value="en" ${panelLanguage==='en'?'selected':''}>English</option></select></label><label>字体大小<select id="panel-font" aria-label="字体大小">${[[90,'小'],[100,'标准'],[125,'大']].map(([n,label])=>`<option value="${n}" ${panelFont===n?'selected':''}>${label} · ${n}%</option>`).join('')}</select></label></section>`;}
 const panelTranslations=new Map();
 let panelPhrasePattern=null;
 const translatedNodes=new WeakMap(),translatedAttributes=new WeakMap();
@@ -51,7 +51,10 @@ document.addEventListener('change',e=>{
  else if(e.target.id==='panel-font'&&[90,100,125].includes(Number(e.target.value)))panelFont=Number(e.target.value);
  else return;
  savePanelPreferences();localizePanel();
- if(e.target.id==='panel-language'&&typeof view!=='undefined'&&view==='guide')renderGuide();
+ if(e.target.id==='panel-language'&&typeof view!=='undefined'){
+  if(view==='guide')renderGuide();
+  if(view==='camera')cameraVision.paint();
+ }
 });
 document.addEventListener('DOMContentLoaded',async()=>{
  localizePanel();

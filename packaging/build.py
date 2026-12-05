@@ -16,7 +16,7 @@ command=[sys.executable,'-m','PyInstaller','--noconfirm','--clean','--name','PiC
          '--add-data',str(ROOT/'web')+os.pathsep+'web',
          '--add-data',str(ROOT/'resources')+os.pathsep+'resources',
          '--add-data',str(ROOT/'packaging/THIRD_PARTY_NOTICES.txt')+os.pathsep+'.',
-         '--exclude-module','numpy','--exclude-module','onnx','--exclude-module','tkinter',
+         '--exclude-module','onnx','--exclude-module','tkinter',
          '--exclude-module','pytest','--exclude-module','coverage']
 command+=['--add-data',str(ROOT/'assistant_runtime'/platform)+os.pathsep+'assistant_runtime/'+platform, '--add-data',str(ROOT/'editor_runtime')+os.pathsep+'editor_runtime']
 if not windows:

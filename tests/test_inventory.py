@@ -15,6 +15,55 @@ spec.loader.exec_module(inventory)
 
 
 class InventoryTests(unittest.TestCase):
+    def test_walk_profile_displays_saved_custom_bindings_without_enabling_actions(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root/'base_policy.yaml').write_text('policy_change_config:\n- name: test_action\n')
+            (root/'custom_action.yaml').write_text(
+                '- production_type: custom\n  policy_change_config:\n'
+                '  - {name: test_action, key: lt+x, remark: Saved action}\n')
+            ros = types.SimpleNamespace(get_param=lambda *args: {
+                'action_path': str(root), 'production_type': 'walk'})
+            with mock.patch.dict(sys.modules, {'rospy': ros}):
+                result = inventory.read_inventory()
+                (root/'walk_action.yaml').write_text(
+                    '- production_type: walk\n  policy_change_config:\n'
+                    '  - {name: test_action, key: lt+y, remark: Active action}\n')
+                active_result = inventory.read_inventory()
+
+            action = result['actions'][0]
+            self.assertEqual(result['production_type'], 'walk')
+            self.assertIn('仅供查看', result['binding_error'])
+            self.assertTrue(action['bound'])
+            self.assertEqual(action['combo'], 'LT+X')
+            self.assertEqual(action['label'], 'Saved action')
+            self.assertFalse(action['sequence_supported'])
+            self.assertIn(result['binding_error'], action['blocked_reason'])
+            active = active_result['actions'][0]
+            self.assertEqual(active_result['binding_error'], '')
+            self.assertEqual(active['combo'], 'LT+Y')
+            self.assertTrue(active['sequence_supported'])
+            self.assertNotIn('blocked_reason', active)
+
+    def test_ambiguous_action_section_retains_read_only_inventory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            (root/'base_waypoint.yaml').write_text('multi_waypoint_config:\n- name: test_action\n')
+            (root/'custom_action.yaml').write_text(yaml.safe_dump([
+                {'production_type': 'custom', 'multi_waypoint_config': [{'name': 'test_action', 'key': 'A'}]},
+                {'production_type': 'custom', 'multi_waypoint_config': [{'name': 'test_action', 'key': 'B'}]},
+            ]))
+            ros=types.SimpleNamespace(get_param=lambda *args:{'action_path':str(root)})
+            with mock.patch.dict(sys.modules,{'rospy':ros}):
+                result=inventory.read_inventory()
+            self.assertIn('唯一', result['binding_error'])
+            action=result['actions'][0]
+            self.assertEqual(action['id'], 'test_action')
+            self.assertFalse(action['bound'])
+            self.assertFalse(action['sequence_supported'])
+            self.assertEqual(action['combo'], '')
+            self.assertIn(result['binding_error'], action['blocked_reason'])
+
     def test_affected_native_hello_remains_available_with_visible_warning(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory); (root/'hello.boost').write_bytes(b'fixture')

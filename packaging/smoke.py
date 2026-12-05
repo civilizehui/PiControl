@@ -3,7 +3,7 @@ import argparse,http.client,json,os,subprocess,sys,time
 from pathlib import Path
 for output in (sys.stdout,sys.stderr):
     if hasattr(output,'reconfigure'):output.reconfigure(encoding='utf-8',errors='replace')
-p=argparse.ArgumentParser();p.add_argument('executable');p.add_argument('--port',type=int,default=18875);p.add_argument('--data',required=True);p.add_argument('--output',required=True);p.add_argument('--version',default='0.8.2');args=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('executable');p.add_argument('--port',type=int,default=18875);p.add_argument('--data',required=True);p.add_argument('--output',required=True);p.add_argument('--version',default='0.9.0');args=p.parse_args()
 results=[]
 data=Path(args.data).resolve();data.mkdir(parents=True,exist_ok=True)
 command=[args.executable,'--no-browser','--port',str(args.port),'--data-dir',str(data)]

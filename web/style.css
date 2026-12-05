@@ -51,6 +51,16 @@ dialog.deployment-guide-modal{width:min(960px,calc(100vw - 32px))}.deployment-gu
 .camera-toolbar{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:20px}.camera-toolbar label{display:grid;gap:8px;font-size:calc(11px * var(--font-scale,1.14));color:#7c8999}.camera-toolbar select{max-width:280px}
 .camera-stage{position:relative;background:#102733;border-radius:10px;min-height:360px;display:grid;place-items:center;overflow:hidden;color:#c4d9e1;aspect-ratio:16/9}
 .camera-stage img{display:block;max-width:100%;max-height:100%;object-fit:contain;width:100%;height:100%;position:absolute}.camera-stage img[hidden],#camera-placeholder[hidden]{display:none}
+#camera-detections{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.camera-vision{margin:0 0 18px;padding:12px 14px;border:1px solid var(--line);border-radius:10px}
+.camera-vision-toolbar{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap}
+.camera-vision-toolbar h2{font-size:1em;margin:0 4px 0 0}
+.camera-vision-toolbar label{display:flex;align-items:center;gap:8px;font-size:.88em}
+.camera-vision-toolbar input[type=range]{width:108px;padding:0}
+.camera-vision-toolbar input[hidden],#camera-detections[hidden]{display:none}
+.camera-vision-toolbar [aria-pressed=true]{color:var(--accent);border-color:currentColor}
+.camera-vision p{margin:6px 0 0;font-size:.85em;color:var(--muted);overflow-wrap:anywhere}
+.camera-vision p:empty{display:none}
 #camera-placeholder{text-align:center;padding:32px}#camera-placeholder p{font-size:calc(12px * var(--font-scale,1.14));color:#88aab8}.camera-symbol{font-size:calc(52px * var(--font-scale,1.14));color:#6ab1aa;display:block;margin-bottom:18px}
 .camera-badge{position:absolute;top:16px;left:16px;background:#0b1b28cf;padding:7px 12px;border-radius:20px;color:#b7e6d3;font-size:calc(11px * var(--font-scale,1.14))}
 #camera-status{font-size:calc(12px * var(--font-scale,1.14));line-height:1.8;color:#587480;min-height:22px}.camera-notes{display:flex;gap:20px;flex-wrap:wrap;font-size:calc(10px * var(--font-scale,1.14));color:#8496a2}

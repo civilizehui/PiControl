@@ -35,18 +35,24 @@ def read_inventory():
     config_path = Path(params.get("config_path", "/nonexistent"))
     root = config_path.parent
     production = params.get("production_type", "custom")
-    custom = action_path / (str(production) + "_action.yaml")
-    if not custom.is_file():
-        custom = action_path / "custom_action.yaml"
-    bindings = {}
-    if custom.is_file():
-        sections = yaml.safe_load(custom.read_text())
-        for sec in sections if isinstance(sections, list) else [sections]:
-            if not isinstance(sec, dict) or sec.get("production_type",production)!=production:
-                continue
-            for field in FIELDS:
-                for item in sec.get(field, []) or []:
-                    bindings[item["name"]] = item
+    custom_path = action_path / "custom_action.yaml"
+    binding_path = action_path / (str(production) + "_action.yaml")
+    if not binding_path.is_file():
+        binding_path = custom_path
+    bindings, binding_error, binding_section = {}, '', None
+    binding_production = production
+    if binding_path.is_file():
+        from bindings import load, matching_sections, section_of
+        try:
+            document = load(binding_path.read_text(encoding='utf-8'))
+            if binding_path == custom_path and production != 'custom' and not matching_sections(document, production):
+                binding_production = 'custom'
+            binding_section = section_of(document, binding_production)
+            bindings = {item['name']: item for field in FIELDS for item in binding_section.get(field, []) or []}
+            if binding_production != production:
+                binding_error = f'当前生产配置为 {production}。显示机器人 custom 配置中保存的键位，仅供查看。'
+        except (OSError, ValueError, yaml.YAMLError) as exc:
+            binding_error = str(exc)
     result = []
     native_trt = Path("/etc/nv_tegra_release").exists()
     policy_root = Path(params.get("policy_path", str(root / "policy")))
@@ -86,7 +92,7 @@ def read_inventory():
                                 issues.append("策略配置无法解析："+str(exc))
                 missing = bool(issues) or any(not f["exists"] for f in files)
                 completion, warning = None, ''
-                if item["name"] == "hello" and section == "multi_waypoint_config" and key and not missing:
+                if item["name"] == "hello" and section == "multi_waypoint_config" and key and not missing and not binding_error:
                     # Recovery is supported only for this controller and trajectory.
                     from system_modes import capabilities
                     expected = {"type":5, "duration":.013125, "back_to_zero":True,
@@ -107,11 +113,15 @@ def read_inventory():
                     "warning": warning,
                     "sequence_supported": bool(completion) or section == "policy_change_config" and not item.get("loop") and bool(key) and not missing})
     pending_count=0
-    if custom.is_file():
+    if binding_section is not None:
         from bindings import annotate
-        pending_count=annotate(custom,production,result)
+        pending_count=annotate(binding_path,binding_production,result,section=binding_section)
+    if binding_error:
+        for action in result:
+            action['blocked_reason'] = '动作键位配置待核对：' + binding_error
+            action['sequence_supported'] = False
     return {"actions": result, "action_path": str(action_path), "config_path": str(config_path),
-            "production_type": production, "binding_pending_count":pending_count,
+            "production_type": production, "binding_pending_count":pending_count, "binding_error":binding_error,
             "scope": "disk_files_at_runtime_paths", "engine": "TensorRT" if native_trt else "configured",
             "config_hash": hashlib.sha256(json.dumps(result, sort_keys=True, ensure_ascii=False).encode()).hexdigest()}
 

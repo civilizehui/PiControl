@@ -17,12 +17,12 @@ Priority: optional
 Architecture: amd64
 Maintainer: Pi Control Project <noreply@localhost>
 Installed-Size: {size}
-Depends: libc6 (>= 2.39), zlib1g, libgcc-s1, libstdc++6, libgomp1, libssl3t64, ca-certificates
+Depends: libc6 (>= 2.39), zlib1g, libgcc-s1, libstdc++6, libgomp1, libssl3t64, ca-certificates, libnss3, libnspr4, libasound2t64, libgbm1, libegl1, libxkbcommon0, libxkbcommon-x11-0, libxcb-cursor0, libxcb-icccm4, libxcb-image0, libxcb-keysyms1, libxcb-render-util0, libxcb-shape0, libxcb-xinerama0, libxcb-xkb1, libxcomposite1, libxdamage1, libxrandr2, libxtst6, libfontconfig1
 Recommends: xdg-utils
 Description: Local MiniPi robot control panel
- Browser-based desktop control panel with SSH transport, action sequencing,
- keyboard drive, camera preview and an offline operating manual.
- Requires a modern browser. No robot connection or motion occurs at startup.
+ Standalone desktop control panel with SSH transport, action sequencing,
+ keyboard drive, camera preview and local ONNX object detection.
+ No robot connection or motion occurs at startup.
 ''',encoding='utf-8')
 for directory in ['usr/bin','usr/share/applications','usr/share/icons/hicolor/scalable/apps','usr/share/doc/pi-control']:(stage/directory).mkdir(parents=True,exist_ok=True)
 launcher=stage/'usr/bin/pi-control';launcher.write_text('#!/bin/sh\nexec /opt/pi-control/PiControl "$@"\n');launcher.chmod(0o755)

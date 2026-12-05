@@ -29,6 +29,18 @@ spec.loader.exec_module(remote)
 
 
 class DevelopmentTests(unittest.TestCase):
+    def test_development_authentication_failure_stays_visible_after_poll(self):
+        profile = validate_robot(dict(host='127.0.0.1', username='fixture'))
+        session = DevelopmentSession(profile, {})
+        with patch.object(session.client, 'connect', side_effect=paramiko.AuthenticationException('SSH authentication failed')):
+            with self.assertRaises(paramiko.AuthenticationException):
+                session.connect({'password': 'fixture-only'})
+        status = session.status()
+        self.assertTrue(session.closed.is_set())
+        self.assertEqual(status['state'], 'error')
+        self.assertEqual(status['message'], 'SSH authentication failed')
+        self.assertNotIn('password', status)
+
     def test_installer_requires_opt_in(self):
         with tempfile.TemporaryDirectory() as directory:
             with patch.object(remote.platform, 'machine', return_value='x86_64'), patch.object(remote.urllib.request, 'urlopen') as download:
